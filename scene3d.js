@@ -3,7 +3,7 @@
 // as the roof floats up and the walls cut down, 04 the plumbing lights up for the COC,
 // 05 the geyser in the roof space bursts, the crew climbs in and swaps it,
 // 06 the roof settles, the trench is backfilled and the crew is back at the bakkie.
-// If WebGL is missing or anything fails, the flat SVG in the page stays as the fallback.
+// If WebGL is missing or anything fails, the still of the house (.intro-poster) stays as the fallback.
 import * as THREE from 'three';
 import { RoomEnvironment } from './assets/vendor/RoomEnvironment.js';
 import { EffectComposer } from './assets/vendor/EffectComposer.js';
@@ -738,6 +738,7 @@ function start() {
   intro.classList.add('has-3d');
   resize();
   render(true);
+  requestAnimationFrame(() => intro.classList.add('is-live'));
   document.fonts?.ready.then(() => { measureCards(); resize(); });
 
   if (motion) {
@@ -749,5 +750,5 @@ function start() {
 }
 
 if (canvas && intro) {
-  try { start(); } catch (err) { console.warn('3D scene unavailable, showing the flat version', err); }
+  try { start(); } catch (err) { console.warn('3D scene unavailable, showing the still', err); }
 }

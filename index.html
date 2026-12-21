@@ -71,65 +71,13 @@
 <main id="main">
 
 <!-- Opening scene: a house story in 3D (scene3d.js). Scroll follows the crew from the trench at the street to the geyser in the roof; the 21:14 to 21:52 clock belongs to the geyser chapter. Then the scene shrinks into the site as a card. -->
-<section class="intro" aria-labelledby="intro-line">
+<section class="intro has-3d" aria-labelledby="intro-line">
   <div class="intro-stick">
     <div class="intro-shade" aria-hidden="true"></div>
     <div class="intro-panel">
+      <div class="intro-poster" aria-hidden="true"></div>
       <canvas class="scene3d" aria-hidden="true"></canvas>
       <div class="scene-vignette" aria-hidden="true"></div>
-      <svg class="scene" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <defs>
-          <linearGradient id="tank" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#2A302C"/><stop offset=".5" stop-color="#1C211E"/><stop offset="1" stop-color="#151916"/>
-          </linearGradient>
-        </defs>
-        <!-- roof space beams -->
-        <g class="beams">
-          <path d="M0 96 600 20l600 76"/>
-          <path d="M120 82v600M360 52v630M840 52v630M1080 82v600"/>
-        </g>
-        <!-- geyser -->
-        <g class="geyser">
-          <rect class="tank" x="610" y="150" width="440" height="190" rx="95" fill="url(#tank)"/>
-          <ellipse class="tank-cap" cx="705" cy="245" rx="38" ry="95"/>
-          <rect class="tank-plate" x="860" y="210" width="96" height="58" rx="6"/>
-          <path class="tank-line" d="M872 226h56M872 240h40M872 254h48"/>
-          <circle class="thermo" cx="705" cy="245" r="14"/>
-        </g>
-        <!-- pipes: hot outlet runs left, cold inlet runs right -->
-        <g class="pipes">
-          <path class="pipe draw" pathLength="1" d="M760 340v150q0 30-30 30H520"/>
-          <path class="pipe pipe-burst draw" pathLength="1" d="M520 520H90"/>
-          <path class="pipe draw" pathLength="1" d="M960 340v240q0 30 30 30h210"/>
-          <circle class="joint" cx="760" cy="350" r="12"/>
-          <circle class="joint" cx="960" cy="350" r="12"/>
-          <circle class="joint" cx="520" cy="520" r="12"/>
-          <!-- stopcock on the cold line -->
-          <g class="stopcock" transform="translate(1100 610)">
-            <circle r="18"/>
-            <path class="stopcock-handle" d="M0 -30v60"/>
-          </g>
-        </g>
-        <!-- the burst -->
-        <g class="burst" transform="translate(330 520)">
-          <path class="crack" d="M-14 -8l8 6-6 4 10 6"/>
-          <g class="spray">
-            <path d="M0 -18q-24 -30 -58 -40"/><path d="M6 -18q10 -40 -4 -74"/><path d="M12 -16q30 -26 64 -30"/>
-          </g>
-          <g class="drips">
-            <circle class="drip d1" cx="-6" cy="18" r="6"/>
-            <circle class="drip d2" cx="8" cy="18" r="5"/>
-            <circle class="drip d3" cx="0" cy="18" r="4"/>
-          </g>
-          <ellipse class="puddle" cx="0" cy="206" rx="120" ry="14"/>
-          <!-- the repair: a pipe clamp with the bolt -->
-          <g class="clamp">
-            <rect x="-34" y="-26" width="68" height="52" rx="10"/>
-            <path d="M-34 -10h68M-34 10h68"/>
-            <path class="clamp-bolt" d="M4 -40-8 -22h8l-3 12 12-18h-8z"/>
-          </g>
-        </g>
-      </svg>
 
       <!-- What the crew does, in the order the scene shows it. Real text: the 3D canvas only pins each card to its place. -->
       <ol class="story" aria-label="What we do, from the street to the roof">

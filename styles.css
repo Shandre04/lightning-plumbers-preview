@@ -822,3 +822,8 @@ html:not(.motion) .has-3d .co-dot::before{left:-10px;top:-10px;width:20px;height
 .motion .intro.s-done .il-b{opacity:0;transform:translateY(-10px)}
 .motion .intro.s-done .il-c{opacity:1;transform:none}
 html:not(.motion) .il-c{display:none}
+
+/* Loading still: the arrival frame of the 3D house, shown until the scene draws its first frame (and kept if WebGL is unavailable). */
+.intro-poster{position:absolute;inset:0;background:#0d1116 url(images/intro-poster-wide.webp) 50% 0/cover no-repeat;transition:opacity .6s var(--ease-out)}
+.is-live .intro-poster{opacity:0}
+@media (max-aspect-ratio:4/5){.intro-poster{background-image:url(images/intro-poster-tall.webp);background-size:100% auto}}
