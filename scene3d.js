@@ -152,9 +152,9 @@ function start() {
     tankNew: std({ color: '#d4dade', roughness: 0.22, metalness: 0.9 }),
     lever: std({ color: '#3a3f42', roughness: 0.4, emissive: '#2BA84A', emissiveIntensity: 0 }),
     water: std({ color: '#86b9d6', roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.85 }),
-    // water: a clear mid blue that reads against both the pale insulation and the page
-    drop: new THREE.MeshBasicMaterial({ color: '#5aa2d6', transparent: true, opacity: 0.9, depthWrite: false }),
-    splash: new THREE.MeshBasicMaterial({ color: '#8fc3e6', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
+    // water: each drop carries its own tone (see WATER), so a jet has a deep edge and a bright core
+    drop: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false }),
+    splash: new THREE.MeshBasicMaterial({ color: '#cfe8f8', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
     atticCut: withPoche(std({ vertexColors: true, roughness: 0.9, clippingPlanes: [atticClip], clipShadows: true }), '#55504a'),
     batt: withPoche(std({ color: '#d9cba2', roughness: 1, clippingPlanes: [atticClip], clipShadows: true }), '#6a6052'),
     headlamp: new THREE.MeshBasicMaterial({ color: '#a29d93' }),
@@ -178,7 +178,9 @@ function start() {
   // Six lights in all (each one costs in every shaded pixel); none is ever toggled, only dimmed, so no shader rebuilds.
   const hemi = new THREE.HemisphereLight('#ffffff', '#d6cfc2', 1.7);
   scene.add(hemi);
-  const HEMI_DAY = new THREE.Color('#ffffff'), HEMI_NIGHT = new THREE.Color('#d3dcea');
+  const HEMI_DAY = new THREE.Color('#ffffff'), HEMI_NIGHT = new THREE.Color('#8ea6d8');
+  const KEY_DAY = new THREE.Color('#fff4e6'), KEY_NIGHT = new THREE.Color('#a9c0f0'); // moonlight
+  const STAIN = M.stain.color.clone();
   const key = new THREE.DirectionalLight('#fff4e6', 2.1);
   key.position.set(-14, 20, 13);
   key.castShadow = true;
@@ -212,9 +214,13 @@ function start() {
   const P = Array.from({ length: N }, () => ({ life: 0, p: V3(0, 0, 0), v: V3(0, 0, 0), g: 6, floor: -9, size: 0.01 }));
   const hide = new THREE.Matrix4().makeScale(0, 0, 0);
   const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = V3(0, 0, 0), UP = V3(0, 1, 0), dir = V3(0, 0, 0);
+  // deep blue holds the shape against pale insulation; near-white gleams against timber, soil and the night
+  const WATER = { deep: new THREE.Color('#1f6fb8'), mid: new THREE.Color('#4a9ad6'), bright: new THREE.Color('#e4f4fd') };
+  for (let i = 0; i < N; i++) drops.setColorAt(i, WATER.mid); // set before the shaders are built, so they include it
   let cursor = 0;
-  const emit = (pos, vel, { life = 0.8, g = 6, floor = -9, size = 0.01, spread = 0 } = {}) => {
-    const q = P[cursor++ % N];
+  const emit = (pos, vel, { life = 0.8, g = 6, floor = -9, size = 0.01, spread = 0, tone = WATER.mid } = {}) => {
+    const n = cursor++ % N, q = P[n];
+    drops.setColorAt(n, tone); drops.instanceColor.needsUpdate = true;
     alive = true;
     q.life = life; q.p.copy(pos); q.v.copy(vel);
     if (spread) q.v.add(V3((Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread));
@@ -297,6 +303,7 @@ function start() {
   const beatEl = panel.querySelector('.beat');
   const beatT = beatEl?.querySelector('.beat-t');
   const copyEl = panel.querySelector('.intro-copy');
+  let fadeA = 0.64, fadeB = 0.97; // where the model starts and finishes fading into the paper (setFade)
   let docked = false, dockBottom = false, bounds = { w: 1, h: 1, top: 0, bottom: 0, left: 0, right: 0 };
   const measureCards = () => cos.forEach((c) => { c.w = c.card.offsetWidth; c.h = c.card.offsetHeight; });
 
@@ -401,19 +408,24 @@ function start() {
     intro.dataset.scene = still ? 'still' : String(ci);
     const uc = (ch) => (still ? 1 : lin(CH[ch], CH[ch + 1], p)); // local progress of any chapter
 
-    /* light: soft daylight; the model dims a little while the pipes glow (04), and goes cool and dim for the night burst (05).
+    /* light: soft daylight; the model dims a little while the pipes glow (04), and night falls on it just before the burst (05).
        Only the model dims: the page around it stays as it is. */
     const dim = still ? 0 : 0.5 * smooth(at(4, 0), at(4, 0.1), p) * (1 - smooth(at(4, 0.92), at(5, 0.08), p));
     const u5n = ci === 5 ? u : 0;
-    const night = still ? 0 : smooth(0.12, 0.22, u5n) * (1 - smooth(0.84, 0.92, u5n));
+    const night = still ? 0 : smooth(0.05, 0.17, u5n) * (1 - smooth(0.84, 0.92, u5n));
     const lights = motion ? smooth(0.15, 0.45, (now - t0) / 2600) : 1;
-    key.intensity = 2.0 * (1 - 0.4 * dim) * (1 - 0.4 * night);
-    hemi.intensity = 1.7 * (1 - 0.3 * dim) * (1 - 0.22 * night);
+    key.intensity = 2.0 * (1 - 0.4 * dim) * (1 - 0.72 * night);
+    key.color.copy(KEY_DAY).lerp(KEY_NIGHT, night);
+    hemi.intensity = 1.7 * (1 - 0.3 * dim) * (1 - 0.5 * night);
     hemi.color.copy(HEMI_DAY).lerp(HEMI_NIGHT, night);
-    fillLight.intensity = 0.55 * (1 - 0.3 * dim);
-    scene.environmentIntensity = 0.55 * (1 - 0.4 * dim) * (1 - 0.35 * night);
+    fillLight.intensity = 0.55 * (1 - 0.3 * dim) * (1 - 0.5 * night);
+    scene.environmentIntensity = 0.55 * (1 - 0.4 * dim) * (1 - 0.55 * night);
     const cutCalm = still ? 0 : smooth(at(3, 0), at(3, 0.2), p) * (1 - smooth(at(6, 0), at(6, 0.3), p));
-    M.glass.emissiveIntensity = lights * (0.35 + 0.9 * night + 0.3 * dim) * (1 - 0.5 * cutCalm);
+    M.glass.emissiveIntensity = lights * (0.35 + 0.9 * night + 0.3 * dim) * (1 - 0.5 * cutCalm * (1 - night));
+    M.stain.color.copy(STAIN).multiplyScalar(1 - 0.6 * night); // unlit, so it is dimmed by hand
+    // the darker model fades out sooner, so the clock and the small chapter labels keep clean paper behind them
+    const pull = fadeMat.uniforms.axis.value ? 0 : night;
+    fadeMat.uniforms.a.value = fadeA - 0.1 * pull; fadeMat.uniforms.b.value = fadeB - 0.13 * pull;
     M.pool.opacity = 0.16 * lights * (0.4 + night) * (1 - dim);
 
     /* van */
@@ -461,7 +473,7 @@ function start() {
     }
     if (jetting && down >= 1 && dt > 0) {
       acc.jet += dt * 260 * rateK;
-      while (acc.jet > 1) { acc.jet--; emit(W.nozzle.position, V3((Math.random() - 0.5) * 0.5, Math.random() * 0.6, -1.4 - Math.random()), { life: 0.22, g: 3, floor: R.y - 0.1, size: 0.008 * dropK, spread: 0.4 }); }
+      while (acc.jet > 1) { acc.jet--; emit(W.nozzle.position, V3((Math.random() - 0.5) * 0.5, Math.random() * 0.6, -1.4 - Math.random()), { life: 0.32, g: 3, floor: R.y - 0.1, size: 0.015 * dropK, spread: 0.4, tone: Math.random() < 0.7 ? WATER.bright : WATER.mid }); }
       if (cleared > 0 && cleared < 1) { acc.debris += dt * 80 * rateK; while (acc.debris > 1) { acc.debris--; emit(V3(R.x, R.y, 4.1), V3((Math.random() - 0.5) * 0.4, Math.random() * 0.5, 0.6 + Math.random()), { life: 0.5, g: 2, floor: R.y - 0.1, size: 0.016 * dropK }); } }
     }
 
@@ -577,7 +589,7 @@ function start() {
       const ph = (now * 0.0011 + k / 3) % 1;
       m.visible = spray > 0.02;
       m.scale.setScalar(0.04 + 0.22 * ph);
-      m.material.opacity = 0.55 * (1 - ph) * spray;
+      m.material.opacity = 0.85 * (1 - ph) * spray;
     });
     if (dt > 0 && !still) {
       const lifted = V3(0, W.roof.position.y, 0);
@@ -591,7 +603,8 @@ function start() {
           const k = Math.floor(Math.random() * 4);
           if (k < 3) {
             const flutter = 1 + 0.08 * Math.sin(now * 0.02 + k * 2);
-            emit(bp, JETS[k].clone().multiplyScalar(spray * flutter), { life: 0.9, g: 6.5, floor, size: (0.02 + Math.random() * 0.01) * dropK, spread: 0.12 });
+            const core = Math.random() < 0.45; // a tight bright core inside a wider deep-blue sheath
+            emit(bp, JETS[k].clone().multiplyScalar(spray * flutter), { life: 0.9, g: 6.5, floor, size: (core ? 0.016 : 0.022 + Math.random() * 0.012) * dropK, spread: core ? 0.08 : 0.26, tone: core ? WATER.bright : Math.random() < 0.5 ? WATER.deep : WATER.mid });
           } else {
             const o = V3(-0.05 + Math.random() * 0.12, -0.02, -0.18 + Math.random() * 0.3);
             emit(bp.clone().add(o), V3(0.1, -0.4, 0.05), { life: 0.5, g: 9, floor: W.trayY + lifted.y, size: 0.022 * dropK, spread: 0.06 });
@@ -743,12 +756,14 @@ function start() {
   fade.frustumCulled = false;
   const fadeScene = new THREE.Scene();
   fadeScene.add(fade);
-  // the same bands the stylesheet used: lower third on desktop and phones, the right-hand column on landscape phones
+  // the same bands the stylesheet used: lower third on desktop and phones, on landscape phones the model is gone by the edge of the
+  // copy column, so nothing (the garden tree, mostly) ghosts behind the clock
   function setFade() {
     const u = fadeMat.uniforms;
-    if (matchMedia('(max-height: 520px) and (orientation: landscape)').matches) { u.axis.value = 1; u.a.value = 0.48; u.b.value = 0.7; }
-    else if (matchMedia('(max-width: 767px)').matches) { u.axis.value = 0; u.a.value = 0.58; u.b.value = 0.9; }
-    else { u.axis.value = 0; u.a.value = 0.64; u.b.value = 0.97; }
+    if (matchMedia('(max-height: 520px) and (orientation: landscape)').matches) { u.axis.value = 1; const edge = inset.right ? 1 - inset.right / vw : 0.56; fadeA = edge - 0.2; fadeB = edge - 0.04; }
+    else if (matchMedia('(max-width: 767px)').matches) { u.axis.value = 0; fadeA = 0.58; fadeB = 0.9; }
+    else { u.axis.value = 0; fadeA = 0.64; fadeB = 0.97; }
+    u.a.value = fadeA; u.b.value = fadeB;
   }
   const draw = () => {
     renderer.clear();
