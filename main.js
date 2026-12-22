@@ -29,7 +29,7 @@
     header.addEventListener('focusout', (e) => {
       if (menu.classList.contains('is-open') && e.relatedTarget && !header.contains(e.relatedTarget)) setMenu(false);
     });
-    matchMedia('(min-width: 768px)').addEventListener?.('change', (m) => { if (m.matches) setMenu(false); });
+    matchMedia('(min-width: 900px)').addEventListener?.('change', (m) => { if (m.matches) setMenu(false); });
   }
 
   /* ---------- one-shot reveals: add .in when an element comes into view ---------- */
@@ -45,8 +45,40 @@
     }, { threshold, rootMargin: '0px 0px -8% 0px' });
     els.forEach((el) => obs.observe(el));
   };
-  once([...document.querySelectorAll('.now-in, .svc-list li, .close-cta, .coc')], 0.4);
-  once([...document.querySelectorAll('.gp')], 0.25);
+  once([...document.querySelectorAll('.coc, .map')], 0.4);
+  once([...document.querySelectorAll('.gp, .report')], 0.25);
+
+  /* ---------- what's happening: one case open at a time, and a message that writes itself ---------- */
+  const cases = [...document.querySelectorAll('.case')];
+  const compose = document.querySelector('.compose');
+  if (cases.length && compose) {
+    const list = document.querySelector('.cases');
+    const barWa = document.querySelector('.bar-wa');
+    const area = compose.querySelector('select'), msg = compose.querySelector('.compose-msg'), wa = compose.querySelector('.compose-wa');
+    const write = () => {
+      const open = cases.find((c) => c.classList.contains('is-open'));
+      msg.textContent = `Hi Lightning Plumbers. ${open.dataset.msg}.${area.value ? ` I'm in ${area.value}.` : ''}`;
+      wa.href = `https://wa.me/27725716179?text=${encodeURIComponent(msg.textContent)}`;
+      // once a problem is picked, the bar at the bottom of a phone sends the same message
+      if (barWa && list.classList.contains('is-used')) {
+        const small = barWa.querySelector('small');
+        barWa.href = wa.href; small.hidden = false; small.textContent = open.querySelector('button').textContent;
+      }
+    };
+    const openCase = (el) => {
+      const btn = el.querySelector('button'), before = btn.getBoundingClientRect().top;
+      cases.forEach((c) => { const on = c === el; c.classList.toggle('is-open', on); c.querySelector('button').setAttribute('aria-expanded', String(on)); });
+      el.querySelector('.case-p').append(compose);
+      write();
+      // on phones the panel above closes as this one opens: keep the tapped line under the thumb
+      const shift = btn.getBoundingClientRect().top - before;
+      if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: 'instant' });
+    };
+    compose.hidden = false;
+    openCase(cases[0]);
+    cases.forEach((c) => c.querySelector('button').addEventListener('click', () => { list.classList.add('is-used'); if (c.classList.contains('is-open')) write(); else openCase(c); }));
+    area.addEventListener('change', () => { list.classList.add('is-used'); write(); });
+  }
 
   /* ---------- WhatsApp chat plays once it is on screen ---------- */
   const chat = document.querySelector('.chat');
@@ -58,13 +90,18 @@
     obs.observe(chat);
   }
 
-  /* ---------- phone contact bar hides while the hero buttons are visible ---------- */
+  /* ---------- phone contact bar hides while the page's own call buttons are visible ---------- */
   const bar = document.querySelector('.bar');
   const heroActions = document.querySelector('.hero .actions');
   const intro = document.querySelector('.intro');
   if (bar && heroActions && io) {
     // the bar stays up during the night scene so an emergency caller can tap straight away
-    new IntersectionObserver(([e]) => { bar.classList.toggle('is-hidden', e.isIntersecting); bar.inert = e.isIntersecting; }).observe(heroActions);
+    const seen = new Set();
+    const obs = new IntersectionObserver((es) => {
+      es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+      bar.classList.toggle('is-hidden', seen.size > 0); bar.inert = seen.size > 0;
+    });
+    [heroActions, document.querySelector('.compose .actions')].forEach((el) => el && obs.observe(el));
   }
 
   /* ---------- scroll-driven pieces ---------- */
@@ -72,8 +109,6 @@
   const model = document.querySelector('.scene3d');
   const hh = document.querySelector('.clock .hh');
   const mm = document.querySelector('.clock .mm');
-  const claimWrap = document.querySelector('.claim-wrap');
-  const claimFill = document.querySelector('.claim-pipe i');
   const lifts = [...document.querySelectorAll('.photo.lift img')];
   const nightImg = document.querySelector('.night-img');
   const mainFill = document.querySelector('.mainline-fill');
@@ -86,19 +121,20 @@
   let lastMin = -1;
   let ticking = false;
 
-  // The 3D house story (scene3d.js) runs the geyser chapter from 56% to 90% of the intro scroll.
-  // Keep these in step with CH in scene3d.js. The flat fallback keeps the original timing.
-  const GEYSER = [0.56, 0.9];
+  // The night call-out runs from 11% to 80% of the intro scroll. Keep these in step with SEG in scene3d.js.
+  // The flat fallback keeps the original timing. Clock values are minutes after 21:00.
+  const GEYSER = [0.11, 0.8];
   const story = (p) => {
-    if (!intro.classList.contains('has-3d')) return { clock: clamp01(p / 0.55), stop: p > 0.22, fixed: p > 0.5, card: clamp01((p - 0.66) / 0.34) };
+    if (!intro.classList.contains('has-3d')) return { clock: 14 + clamp01(p / 0.55) * 38, stop: p > 0.22, fixed: p > 0.5, card: clamp01((p - 0.66) / 0.34) };
     const u = clamp01((p - GEYSER[0]) / (GEYSER[1] - GEYSER[0]));
-    // burst at 21:14; the crew climbs into the roof at 21:52; water off by the valve; the new geyser in
-    const clock = u < 0.18 ? 0 : u < 0.34 ? ((u - 0.18) / 0.16) * (2 / 38) : (2 + clamp01((u - 0.34) / 0.1) * 36) / 38;
-    return { clock, stop: u > 0.62, fixed: u > 0.44, done: u >= 0.93, card: clamp01((p - 0.9) / 0.1) };
+    // burst at 21:14, at the gate by 21:52, water off by 21:58; then the clock runs on through the swap to 23:48
+    const leg = (a, b) => clamp01((u - a) / (b - a));
+    const clock = 14 + leg(0.2, 0.3) * 3 + leg(0.3, 0.4) * 35 + leg(0.46, 0.57) * 6 + leg(0.62, 0.88) * 110;
+    return { clock, stop: u > 0.62, fixed: u > 0.4, work: u > 0.57, done: u >= 0.88, card: clamp01((p - 0.9) / 0.1) };
   };
 
-  const setClock = (f) => {
-    const total = 14 + Math.round(f * 38);
+  const setClock = (min) => {
+    const total = Math.round(min);
     if (total === lastMin) return;
     lastMin = total;
     hh.textContent = String(21 + Math.floor(total / 60)).padStart(2, '0');
@@ -131,7 +167,6 @@
     const rTop = introTop - y, rBottom = rTop + introH;
     const liftBoxes = motion ? lifts.map((img) => img.parentElement.getBoundingClientRect()) : null;
     const nightBox = motion && nightImg ? nightImg.parentElement.getBoundingClientRect() : null;
-    const claimBox = motion && claimWrap && claimFill ? claimWrap.getBoundingClientRect() : null;
 
     header.classList.toggle('is-scrolled', y > 8);
     if (intro) root.classList.toggle('in-intro', rBottom > vh * 0.5);
@@ -145,6 +180,7 @@
       intro.classList.toggle('is-scrolled', p > 0.02);
       intro.classList.toggle('s-stop', st.stop);
       intro.classList.toggle('s-fixed', st.fixed);
+      intro.classList.toggle('s-work', !!st.work);
       intro.classList.toggle('s-done', !!st.done);
       intro.classList.toggle('is-paused', r.bottom < 0);
       // the hand-off: the model sits on the same paper as the site, so it simply drifts up a little
@@ -165,12 +201,6 @@
       if (nightBox) {
         const b = nightBox;
         if (b.bottom > 0 && b.top < vh) nightImg.style.transform = `translateY(${(((b.top + b.height / 2) - vh / 2) / vh * -6).toFixed(2)}%)`;
-      }
-      // the claim pipe fills with water as the steps scroll past
-      if (claimBox) {
-        const b = claimBox;
-        const f = clamp01((vh * 0.8 - b.top) / (b.height + vh * 0.3));
-        claimFill.style.transform = `scaleY(${f.toFixed(3)})`;
       }
     }
 

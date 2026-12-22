@@ -4,10 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lightning Plumbers · Somerset West plumbers, open 24/7</title>
-<meta name="description" content="Burst geyser or pipe in Somerset West, Strand or Gordon's Bay? Lightning Plumbers is open 24/7, 16 years in the Helderberg, and we handle the insurance paperwork. Call 072 571 6179.">
+<meta name="description" content="Burst geyser or pipe in Somerset West, Strand or Gordon's Bay? Lightning Plumbers is open 24/7, 16 years in the Helderberg, and we write the report your insurer wants. Call 072 571 6179.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F6F7F5">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Burst geyser? Call Lightning Plumbers, day or night">
+<meta property="og:description" content="Plumbers for Somerset West, Strand and Gordon's Bay. Open 24/7, with the report your insurer wants. 072 571 6179">
+<meta property="og:url" content="https://shandre04.github.io/lightning-plumbers-preview/">
+<meta property="og:image" content="https://shandre04.github.io/lightning-plumbers-preview/images/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A Lightning Plumbers plumber carrying a new geyser past the company van">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/touch-icon.png">
 <link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">{"imports":{"three":"./assets/vendor/three.module.min.js"}}</script>
@@ -19,18 +29,16 @@
 </head>
 <body>
 
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#services">Skip the opening animation</a>
+<!-- Their mark, traced from the van door: a split hexagon with a tap in it. Swap for the original file when the client sends it. -->
+<svg class="sr-only" aria-hidden="true"><symbol id="mark" viewBox="1 2 47 47"><path fill="#2BA84A" d="M4.6 15.8 23.7 4l2.5 1.4L16.5 23.5l3.7-12.9L8.2 17v18.8l7.5 3.8-1.3 3.6-9.2-4.9z"/><path fill="#0F4F27" d="M32.6 9l11 5.8.6 22.4-18 10.6-5.4-1.2L33 28.8l-5.8 14.5 13.2-7.8L40 17l-8-4.2z"/><path fill="none" stroke="#2BA84A" stroke-width="3.7" d="M33.6 24.7H21.5Q16.2 24.7 16.2 33"/><path fill="none" stroke="#0F4F27" stroke-width="1.8" stroke-linecap="round" d="M35.7 22v5.4M13.7 35.3h5.4"/><path fill="none" stroke="#0F4F27" stroke-width="1.1" d="M22.5 18.4h7M26 18.4v3.4"/><g fill="#0F4F27"><circle cx="22.5" cy="18.4" r="1.4"/><circle cx="29.6" cy="18.4" r="1.4"/><path d="M24.4 27.4h3.6a1.8 1.8 0 0 1-3.6 0z"/></g></symbol></svg>
 
 <aside class="concept" aria-label="About this page"><span class="concept-long">Concept by Coppice for lightningplumbers.co.za · not live</span><span class="concept-short">Concept by Coppice · not live</span></aside>
 
 <header class="top">
   <div class="wrap top-in">
     <a class="brand" href="#top" aria-label="Lightning Plumbers, home">
-      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
-        <path class="hex" pathLength="1" d="M33 8.2 42 13.5v21L28 42.6"/>
-        <path class="hex" pathLength="1" d="M15 39.8 6 34.5v-21L20 5.4"/>
-        <path class="bolt" d="M26.5 11 16 27h7l-2 10 11.5-17h-7.2z"/>
-      </svg>
+      <svg class="mark" viewBox="1 2 47 47" aria-hidden="true"><use href="#mark"/></svg>
       <span class="word"><b>LIGHTNING</b>PLUMBERS</span>
     </a>
     <nav class="nav" aria-label="Main">
@@ -50,6 +58,7 @@
   <div class="menu" id="menu">
     <nav class="wrap menu-in" aria-label="Main">
       <a href="#services">Services<span>What we fix</span></a>
+      <div class="menu-serv"><a href="burst-geysers.html">Burst geysers</a><a href="burst-pipes-and-leaks.html">Pipes and leaks</a><a href="blocked-drains.html">Blocked drains</a><a href="plumbing-coc.html">Plumbing COC</a><a href="bathrooms-and-kitchens.html">Bathrooms</a><a href="plumbing-maintenance.html">Maintenance</a></div>
       <a href="#insurance">Insurance claims<span>The report your insurer wants</span></a>
       <a href="#team">Our team<span>The people who arrive</span></a>
       <a href="#areas">Areas<span>Where we work</span></a>
@@ -61,8 +70,8 @@
 <!-- Water-line progress pipe (desktop): fills as you scroll, valves turn green as you pass each section -->
 <div class="mainline" aria-hidden="true">
   <span class="mainline-fill"></span>
-  <span class="valve" data-for="top"></span>
   <span class="valve" data-for="services"></span>
+  <span class="valve" data-for="photo"></span>
   <span class="valve" data-for="insurance"></span>
   <span class="valve" data-for="team"></span>
   <span class="valve" data-for="areas"></span>
@@ -70,15 +79,15 @@
 
 <main id="main">
 
-<!-- Opening scene: a house story in 3D (scene3d.js). Scroll follows the crew from the trench at the street to the geyser in the roof; the 21:14 to 21:52 clock belongs to the geyser chapter. The model sits on the page itself, so it hands over to the site without a frame. -->
-<section class="intro has-3d" aria-labelledby="intro-line">
+<!-- Opening scene in 3D (scene3d.js): the headline over the house, one night call-out from 21:14, then the whole house by day. The model sits on the page itself, so it hands over to the site without a frame. -->
+<section class="intro has-3d" id="top" aria-labelledby="intro-h">
   <div class="intro-stick">
     <div class="intro-panel">
       <div class="intro-poster" aria-hidden="true"></div>
       <canvas class="scene3d" aria-hidden="true"></canvas>
 
       <!-- What the crew does, in the order the scene shows it. Real text: the 3D canvas only pins each card to its place. -->
-      <ol class="story" aria-label="What we do, from the street to the roof">
+      <ol class="story" aria-label="What we do around the house">
         <li class="co" data-ch="1" data-at="trench" data-side="l">
           <span class="co-dot" aria-hidden="true"></span><span class="co-line" aria-hidden="true"></span>
           <div class="co-card"><span class="co-n" aria-hidden="true">01</span><p class="co-h">Burst pipes and leaks</p><p class="co-p">Found and fixed with as little digging as we can manage</p></div>
@@ -93,7 +102,7 @@
         </li>
         <li class="co co-coc" data-ch="4" data-at="meter" data-side="l">
           <span class="co-dot" aria-hidden="true"></span><span class="co-line" aria-hidden="true"></span>
-          <div class="co-card"><span class="co-n" aria-hidden="true">04</span><p class="co-h">Plumbing COC certificates</p><p class="co-p">Needed when you sell, buy or renovate</p>
+          <div class="co-card"><span class="co-n" aria-hidden="true">04</span><p class="co-h">Plumbing COC certificates</p><p class="co-p">Needed when a home is sold in Cape Town</p>
             <span class="co-stamp" aria-hidden="true">COC</span>
             <p class="co-key" aria-label="Key"><span class="k-cold">Cold</span><span class="k-hot">Hot</span><span class="k-waste">Waste</span></p>
             <ul class="co-checks"><li>Geyser fitted to code</li><li>Meter stops when the taps close</li><li>No stormwater in the sewer</li><li>Isolating valve works</li></ul>
@@ -101,53 +110,135 @@
         </li>
         <li class="co" data-ch="5" data-at="geyser" data-side="l">
           <span class="co-dot" aria-hidden="true"></span><span class="co-line" aria-hidden="true"></span>
-          <div class="co-card"><span class="co-n" aria-hidden="true">05</span><p class="co-h">Burst geysers</p><p class="co-p">Same night, and the report your insurer wants</p></div>
+          <div class="co-card"><span class="co-n" aria-hidden="true">05</span><p class="co-h">Burst geysers</p><p class="co-p">Day or night, with the report your insurer wants</p></div>
         </li>
       </ol>
       <ul class="tags" aria-label="Parts of a proper geyser install">
         <li class="tag" data-at="vacuum"><span class="tag-t">Vacuum breakers</span></li>
-        <li class="tag tag-l" data-at="tp"><span class="tag-t">Safety valve, metal vent outside</span></li>
+        <li class="tag tag-l" data-at="tp"><span class="tag-t">Safety valve</span></li>
         <li class="tag" data-at="pcv"><span class="tag-t">Pressure control valve</span></li>
-        <li class="tag" data-at="tray"><span class="tag-t">Drip tray, drained outside</span></li>
+        <li class="tag" data-at="tray"><span class="tag-t">Drip tray</span></li>
       </ul>
-      <ol class="tag-key" aria-hidden="true"><li>Vacuum breakers</li><li>Safety valve, metal vent outside</li><li>Pressure control valve</li><li>Drip tray, drained outside</li></ol>
+      <ol class="tag-key" aria-hidden="true"><li>Vacuum breakers</li><li>Safety valve</li><li>Pressure control valve</li><li>Drip tray</li></ol>
+      <ul class="tags day" aria-hidden="true">
+        <li class="tag tag-l" data-at="trench"><span class="tag-t">Burst pipes and leaks</span></li>
+        <li class="tag" data-at="house"><span class="tag-t">COC checks</span></li>
+        <li class="tag" data-at="bath"><span class="tag-t">New bathrooms</span></li>
+        <li class="tag" data-at="drain"><span class="tag-t">Blocked drains</span></li>
+      </ul>
+      <ol class="tag-key day" aria-hidden="true"><li>Burst pipes and leaks</li><li>COC checks</li><li>New bathrooms</li><li>Blocked drains</li></ol>
       <p class="beat" aria-hidden="true"><span class="beat-t"></span></p>
 
       <div class="intro-copy">
         <div class="ic-main">
-          <p class="intro-title"><span>One team for every pipe in the house,</span> <span>from the street to the roof</span></p>
-          <div class="ic-cap" data-ch="1"><p class="cap-n">01 · Pipes</p><p class="cap-t">Burst pipes and leaks, found and fixed with as little digging as we can manage</p></div>
-          <div class="ic-cap" data-ch="2"><p class="cap-n">02 · Drains</p><p class="cap-t">Blocked drains jetted clear, roots and fat included</p></div>
-          <div class="ic-cap" data-ch="3"><p class="cap-n">03 · Renovations</p><p class="cap-t">Tiles, fittings and the plumbing under them, by the team you call in an emergency</p></div>
-          <div class="ic-cap" data-ch="4"><p class="cap-n">04 · COC</p><p class="cap-t">The certificate you need to sell, buy or renovate, checked point by point</p></div>
+          <div class="intro-title">
+            <h1 id="intro-h"><span>Burst geyser?</span> <span>We're there <span>in a flash</span></span></h1>
+            <p class="intro-sub"><b>Open 24/7</b> in Somerset West, Strand and Gordon's Bay</p>
+          </div>
+          <div class="ic-cap" data-ch="4"><p class="cap-t">By day, the same team does the rest: leaks, drains, bathrooms and certificates</p></div>
           <div class="ic-clock">
+            <p class="clock-eg">Example night call-out</p>
             <p class="clock" aria-hidden="true"><span class="hh">21</span><span class="colon">:</span><span class="mm">52</span></p>
-            <p class="intro-line" id="intro-line">
+            <p class="intro-line">
               <span class="il-a">A geyser bursts at 21:14.</span>
               <span class="il-b">We're at the gate by 21:52.</span>
-              <span class="il-c">Sorted, with the report your insurer wants.</span>
+              <span class="il-d">Water off, and a new geyser going in.</span>
+              <span class="il-c">Done by 23:48, report and all.</span>
             </p>
           </div>
         </div>
         <div class="ic-side">
-          <ol class="rail" aria-hidden="true">
-            <li>Pipes</li><li>Drains</li><li>Renovations</li><li>COC</li><li>Geysers</li>
-          </ol>
-          <div class="ic-act"><a class="intro-call" href="tel:+27725716179">Call 072 571 6179</a>
-          <a class="intro-skip" href="#top">Skip to the site
+          <div class="ic-act"><a class="btn btn-primary intro-call" href="tel:+27725716179">Call 072&nbsp;571&nbsp;6179</a>
+          <a class="btn btn-ghost intro-call" href="https://wa.me/27725716179?text=Hi%20Lightning%20Plumbers%2C%20I%20need%20a%20plumber." target="_blank" rel="noopener">WhatsApp</a></div>
+          <a class="intro-skip" href="#services">What's happening at your place?
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
-          </a></div>
+          </a>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="hero" id="top">
+<!-- Pick the problem: what to do right now, and a WhatsApp message that is already written. Without JS every case is simply listed. -->
+<section class="help" id="services" aria-labelledby="help-h">
+  <div class="wrap">
+    <h2 id="help-h" class="lifted">What's happening at your place?</h2>
+    <div class="cases">
+      <div class="case is-open" data-msg="My geyser has burst">
+        <h3 class="case-h"><button type="button" id="c-geyser" aria-expanded="true" aria-controls="p-geyser">Burst geyser</button></h3>
+        <div class="case-p" id="p-geyser" role="region" aria-labelledby="c-geyser">
+          <p class="case-d">Day or night. We replace it, sign it off and write the report for your claim.</p>
+          <p class="case-w"><b>Ceiling sagging, or water near plugs or the DB board?</b> Stay out of that room, touch nothing and call us.</p>
+          <h4>Otherwise, do this now</h4>
+          <ol><li>Switch the geyser off at the DB board</li><li>Close the stopcock, usually at the water meter near the street. Stuck? Don't force it, open an outside tap</li><li>Open a hot tap. The water can be very hot</li><li>Take photos for your insurer</li></ol>
+          <a class="case-more" href="burst-geysers.html">How we replace a geyser</a>
+        </div>
+      </div>
+      <div class="case" data-msg="I have a burst pipe or a leak">
+        <h3 class="case-h"><button type="button" id="c-pipe" aria-expanded="false" aria-controls="p-pipe">Burst pipe or leak</button></h3>
+        <div class="case-p" id="p-pipe" role="region" aria-labelledby="c-pipe">
+          <p class="case-d">Found and fixed with as little digging as we can manage, water back on fast.</p>
+          <p class="case-w"><b>Water near any plugs or lights?</b> Don't touch them. Call us first.</p>
+          <h4>Do this now</h4>
+          <ol><li>Close the stopcock, usually at the water meter near the street. Stuck? Don't force it</li><li>Open an outside tap to take the pressure off</li><li>Take photos of the damage</li></ol>
+          <a class="case-more" href="burst-pipes-and-leaks.html">Do the 15 minute meter test</a>
+        </div>
+      </div>
+      <div class="case" data-msg="I have a blocked drain">
+        <h3 class="case-h"><button type="button" id="c-drain" aria-expanded="false" aria-controls="p-drain">Blocked drain</button></h3>
+        <div class="case-p" id="p-drain" role="region" aria-labelledby="c-drain">
+          <p class="case-d">High-pressure jetting clears it properly, roots and fat included.</p>
+          <h4>Do this now</h4>
+          <ol><li>Stop using taps, showers and washing machines</li><li>Leave the toilets unflushed</li><li>Keep children and pets away from any overflow</li></ol>
+          <a class="case-more" href="blocked-drains.html">Find out where it is stuck</a>
+        </div>
+      </div>
+      <div class="case" data-msg="I need a plumbing COC">
+        <h3 class="case-h"><button type="button" id="c-coc" aria-expanded="false" aria-controls="p-coc">Plumbing COC</button></h3>
+        <div class="case-p" id="p-coc" role="region" aria-labelledby="c-coc">
+          <p class="case-d">The certificate the City of Cape Town asks for when a home is sold.</p>
+          <h4>Have this ready</h4>
+          <ol><li>The property address</li><li>The date you need the certificate by</li><li>Who can let us in</li></ol>
+          <a class="case-more" href="plumbing-coc.html">Walk through the seven checks</a>
+        </div>
+      </div>
+      <div class="case" data-msg="I am planning a bathroom or kitchen renovation">
+        <h3 class="case-h"><button type="button" id="c-reno" aria-expanded="false" aria-controls="p-reno">New bathroom or kitchen</button></h3>
+        <div class="case-p" id="p-reno" role="region" aria-labelledby="c-reno">
+          <p class="case-d">New layouts, fittings and plumbing, done by the people you already call for emergencies.</p>
+          <h4>Have this ready</h4>
+          <ol><li>A few photos of the room</li><li>Rough measurements</li><li>What you want to keep</li></ol>
+          <a class="case-more" href="bathrooms-and-kitchens.html">See what goes behind the tiles</a>
+        </div>
+      </div>
+      <div class="case" data-msg="I have a few small plumbing jobs">
+        <h3 class="case-h"><button type="button" id="c-small" aria-expanded="false" aria-controls="p-small">Something smaller</button></h3>
+        <div class="case-p" id="p-small" role="region" aria-labelledby="c-small">
+          <p class="case-d">A dripping tap, a running toilet, a weak shower. Save them up and we'll do them in one visit.</p>
+          <h4>Have this ready</h4>
+          <ol><li>A list of everything that needs doing</li><li>A photo of each one</li><li>Days that suit you</li></ol>
+          <a class="case-more" href="plumbing-maintenance.html">Make the list here</a>
+        </div>
+      </div>
+    </div>
+    <div class="compose" hidden>
+      <label class="compose-area">I'm in
+        <select><option value="">choose your area</option><option>Somerset West</option><option>Strand</option><option>Gordon's Bay</option><option>Firgrove</option><option>Macassar</option><option>Sir Lowry's Pass</option><option>Stellenbosch</option></select>
+      </label>
+      <p class="compose-msg msg me" aria-live="polite"></p>
+      <div class="actions">
+        <a class="btn btn-primary" href="tel:+27725716179"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call 072&nbsp;571&nbsp;6179</a>
+        <a class="btn btn-ghost compose-wa" href="https://wa.me/27725716179" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.4A9 9 0 1 1 21 12z"/></svg>Send this on WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="hero" id="photo" aria-labelledby="photo-h">
   <div class="wrap hero-in">
     <div class="hero-copy">
-      <h1>Burst geyser? We're there in a flash</h1>
-      <p class="lede">Somerset West, Strand and Gordon's Bay plumbers for 16 years, open 24/7. We fix the geyser, clean up and write the report your insurer asks for.</p>
+      <h2 id="photo-h">Send a photo. We'll tell you what to switch off</h2>
+      <p class="lede">Show us the problem on WhatsApp and you'll know what to do while the bakkie is on its way.</p>
       <div class="actions">
         <a class="btn btn-primary" href="tel:+27725716179">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
@@ -167,13 +258,14 @@
       <figure class="chat">
         <figcaption class="sr-only">Example WhatsApp chat with Lightning Plumbers</figcaption>
         <div class="chat-head">
-          <span class="chat-avatar"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="hex" d="M33 8.2 42 13.5v21L28 42.6"/><path class="hex" d="M15 39.8 6 34.5v-21L20 5.4"/><path class="bolt" d="M26.5 11 16 27h7l-2 10 11.5-17h-7.2z"/></svg></span>
+          <span class="chat-avatar"><svg viewBox="1 2 47 47" aria-hidden="true"><use href="#mark"/></svg></span>
           <span><b>Lightning Plumbers</b><small>Open 24/7</small></span>
         </div>
         <ol class="chat-body">
-          <li class="msg me">Geyser just burst, water coming through the passage ceiling<time>21:14</time></li>
+          <li class="msg me"><svg class="msg-pic" viewBox="0 0 220 120" role="img" aria-label="A drawing of a wet ceiling, sagging and dripping"><path fill="#DDE3DE" d="M0 0h220v120H0z"/><path fill="#F7F8F6" d="M0 0h220v58q-66 6-110 18Q66 64 0 58z"/><path fill="#CDB68F" opacity=".55" d="M58 34q22-22 62-12 46-6 48 18 0 24-58 34Q52 60 58 34z"/><path fill="#B99A68" opacity=".5" d="M80 42q14-14 38-8 26-2 26 12 0 12-34 24-34-10-30-28z"/><path fill="none" stroke="#7B8A92" stroke-width="2.4" stroke-linecap="round" d="M110 82v8M110 99v6M98 78v5M123 77v6"/></svg>Geyser just burst, water coming through the passage ceiling<time>21:14</time></li>
           <li class="msg them">Switch the geyser off at the DB board and close the stopcock by the meter. A plumber is on the way<time>21:15</time></li>
-          <li class="msg me">Done, thank you<time>21:16</time></li>
+          <li class="msg me">Geyser is off, but the stopcock is stuck<time>21:17</time></li>
+          <li class="msg them">Don't force it. Open an outside tap to take the pressure off, and stay out from under that ceiling<time>21:18</time></li>
           <li class="msg them">Outside your gate now<time>21:52</time></li>
         </ol>
         <p class="chat-note">An example night call-out</p>
@@ -182,92 +274,35 @@
   </div>
 </section>
 
-<section class="now" aria-labelledby="now-h">
-  <div class="wrap">
-    <div class="now-in sheet" data-reveal>
-      <h2 id="now-h">Water everywhere? Do this now</h2>
-      <ol class="now-steps">
-        <li>
-          <svg class="ico ico-valve" viewBox="0 0 48 48" aria-hidden="true"><path class="pipe-s" d="M2 30h44"/><circle cx="24" cy="30" r="8"/><g class="turn"><path d="M24 22V8M14 8h20"/></g></svg>
-          <span><b>1</b>Close the stopcock by the water meter</span>
-        </li>
-        <li>
-          <svg class="ico ico-switch" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="4" width="28" height="40" rx="5"/><rect x="17" y="12" width="14" height="24" rx="3"/><rect class="lever" x="19" y="14" width="10" height="9" rx="2"/></svg>
-          <span><b>2</b>Switch the geyser off at the DB board</span>
-        </li>
-        <li>
-          <svg class="ico ico-camera" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16h8l4-6h12l4 6h8v24H6z"/><circle cx="24" cy="27" r="7"/><path class="flash" d="M40 6l-2 6M44 10l-5 3M36 4l0 6"/></svg>
-          <span><b>3</b>Take photos for your insurer, then call us</span>
-        </li>
-      </ol>
-    </div>
-  </div>
-</section>
-
 <section class="facts" aria-label="Why Lightning Plumbers">
-  <div class="wrap facts-in">
-    <div class="sheet"><b>16 years</b><span>Plumbing in the Helderberg</span></div>
-    <div class="sheet"><b>Open 24/7</b><span>Nights, weekends, public holidays</span></div>
-    <div class="sheet"><b>PIRB registered</b><span>On the plumbing industry's official register <span class="note">· number to confirm</span></span></div>
-    <div class="sheet"><b>Our own team</b><span>In uniform, in branded vans</span></div>
-  </div>
-</section>
-
-<section class="services" id="services" aria-labelledby="svc-h">
-  <div class="wrap svc-in">
-    <div class="svc-side">
-      <h2 id="svc-h" class="lifted">What we fix</h2>
-      <p class="sub">From a 2 am geyser to a full bathroom. The same team, the same number.</p>
-      <figure class="photo svc-photo lift">
-        <img src="images/crew-1000.webp" srcset="images/crew-600.webp 600w, images/crew-1000.webp 1000w" sizes="(max-width: 980px) 100vw, 40vw" width="1000" height="1333" loading="lazy" alt="The Lightning Plumbers crew laying a new water main in a trench beside a digger">
-      </figure>
-    </div>
-    <ul class="svc-list sheet">
-      <li data-reveal>
-        <svg class="ico-line" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 2.7c3.6 4 6 7.3 6 10.3a6 6 0 0 1-12 0c0-3 2.4-6.3 6-10.3z"/></svg>
-        <div><h3>Burst geysers</h3><p>Same-night call-outs. Replaced, signed off, and the claim paperwork done for you.</p></div>
-      </li>
-      <li data-reveal>
-        <svg class="ico-line" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3 9h7a3 3 0 0 1 3 3v9M3 6v6M13 21h4M21 3v6h-6"/></svg>
-        <div><h3>Burst pipes and leaks</h3><p>Found and fixed with as little digging as we can manage, water back on fast.</p></div>
-      </li>
-      <li data-reveal>
-        <svg class="ico-line" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 4h16l-6 8v6l-4 2v-8z"/></svg>
-        <div><h3>High-pressure drain cleaning</h3><p>Blocked drains jetted clear, so it doesn't come back next month.</p></div>
-      </li>
-      <li data-reveal>
-        <svg class="ico-line" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M7 3h7l5 5v13H7zM14 3v5h5M10 14l2 2 4-4"/></svg>
-        <div><h3>Plumbing COC certificates</h3><p>Registration and certificates of compliance when you sell, buy or renovate.</p></div>
-      </li>
-      <li data-reveal>
-        <svg class="ico-line" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V5a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2"/></svg>
-        <div><h3>Bathroom and kitchen renovations</h3><p>New layouts, fittings and plumbing, done by the people you already call for emergencies.</p></div>
-      </li>
-    </ul>
-  </div>
+  <ul class="wrap facts-in">
+    <li><b>16 years</b> in the Helderberg</li>
+    <li><b>Open 24/7</b>, public holidays too</li>
+    <li><b>Our own team</b>, in uniform and branded vans</li>
+  </ul>
 </section>
 
 <section class="proper" aria-labelledby="proper-h">
   <div class="wrap">
     <div class="proper-head">
       <h2 id="proper-h">Done properly, down to the drip tray</h2>
-      <p class="sub">The parts that keep a geyser safe, and the checks a plumbing certificate covers. The same list on every job.</p>
+      <p class="sub">The parts that keep a geyser safe, and the checks a plumbing certificate covers.</p>
     </div>
 
     <div class="gp sheet">
       <figure class="gp-fig">
-        <svg class="gp-svg" viewBox="0 0 680 360" role="img" aria-labelledby="gp-t">
+        <svg class="gp-svg" viewBox="0 -72 680 432" role="img" aria-labelledby="gp-t">
           <title id="gp-t">Line drawing of a geyser installed in a roof space, with its safety parts numbered 1 to 5</title>
           <defs>
             <pattern id="gp-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v5" class="gp-hl"/></pattern>
           </defs>
           <!-- structure: roof, outside wall, ceiling, joists -->
           <g class="gp-st">
-            <path d="M20 12 676 120M20 24 588 117"/>
+            <path d="M20 -62 676 24M20 -50 588 24"/>
             <path d="M20 312H588M20 321H588"/>
-            <path d="M70 21V312"/>
+            <path d="M70 -44V312"/>
           </g>
-          <rect class="gp-wall" x="588" y="106" width="12" height="234"/>
+          <rect class="gp-wall" x="588" y="14" width="12" height="326"/>
           <g class="gp-joist"><rect x="96" y="298" width="10" height="14"/><rect x="236" y="298" width="10" height="14"/><rect x="376" y="298" width="10" height="14"/><rect x="516" y="298" width="10" height="14"/></g>
 
           <!-- tray, platform and supports -->
@@ -340,7 +375,7 @@
         <span class="coc-stamp" aria-hidden="true"><b>COC</b><i>7 checks</i></span>
         <div>
           <h3>What a plumbing COC checks</h3>
-          <p class="fine">The City of Cape Town's checks, needed when a property is sold.</p>
+          <p class="fine">What the City of Cape Town asks for when a home is sold.</p>
         </div>
       </div>
       <ol class="coc-steps">
@@ -359,35 +394,54 @@
 <section class="onjob" aria-labelledby="onjob-h">
   <div class="wrap onjob-in">
     <div class="onjob-copy">
-      <h2 id="onjob-h">On the job</h2>
-      <p>Pipes and drains, by the team you call at night.</p>
+      <h2 id="onjob-h" class="lifted">On the job</h2>
+      <p class="sub">Pipes and drains, by the team you call at night.</p>
     </div>
-    <figure class="onjob-item">
-      <div class="photo lift"><img src="images/trench-600.webp" srcset="images/trench-600.webp 600w, images/trench-1000.webp 1000w" sizes="50vw" width="1000" height="1333" loading="lazy" alt="A new blue water main laid along the bottom of a long trench beside a Helderberg street, with two of the crew digging further along"></div>
-      <figcaption>A new water main going in</figcaption>
+    <figure class="onjob-a">
+      <div class="photo lift"><img src="images/van-600.webp" srcset="images/van-600.webp 600w, images/van-1000.webp 1000w" sizes="(max-width: 767px) 100vw, 42vw" width="1000" height="1499" loading="lazy" alt="A Lightning Plumbers plumber in the navy uniform with the orange high-pressure drain jetter, beside a company bakkie"></div>
+      <figcaption>The drain jetter and the bakkie it travels on</figcaption>
     </figure>
-    <figure class="onjob-item">
-      <div class="photo lift"><img src="images/van-600.webp" srcset="images/van-600.webp 600w, images/van-1000.webp 1000w" sizes="50vw" width="1000" height="1499" loading="lazy" alt="A Lightning Plumbers plumber in the navy uniform with the orange high-pressure drain jetter, beside a company bakkie"></div>
-      <figcaption>The drain jetter, on the bakkie</figcaption>
+    <figure class="onjob-b">
+      <div class="photo lift"><img src="images/crew-600.webp" srcset="images/crew-600.webp 600w, images/crew-1000.webp 1000w" sizes="(max-width: 767px) 50vw, 26vw" width="1000" height="1333" loading="lazy" alt="The Lightning Plumbers crew laying a new water main in a trench beside a digger"></div>
+      <figcaption>Opening the trench</figcaption>
+    </figure>
+    <figure class="onjob-c">
+      <div class="photo lift"><img src="images/trench-600.webp" srcset="images/trench-600.webp 600w, images/trench-1000.webp 1000w" sizes="(max-width: 767px) 50vw, 26vw" width="1000" height="1333" loading="lazy" alt="A new blue water main laid along the bottom of a long trench beside a Helderberg street, with two of the crew digging further along"></div>
+      <figcaption>The new water main in place</figcaption>
     </figure>
   </div>
 </section>
 
 <section class="night" id="insurance" aria-labelledby="ins-h">
-  <img class="night-img" src="images/night-1800.webp" srcset="images/night-1000.webp 1000w, images/night-1800.webp 1800w" sizes="100vw" width="1800" height="1350" loading="lazy" alt="">
+  <div class="night-pic"><img class="night-img" src="images/night-1800.webp" srcset="images/night-1000.webp 1000w, images/night-1800.webp 1800w" sizes="100vw" width="1800" height="1350" loading="lazy" alt="The crew working in a trench at night under a street light, with new blue pipe laid out and a company bakkie on the road behind them"></div>
   <div class="wrap night-in">
     <div class="night-copy">
       <h2 id="ins-h">We write the report your insurer wants</h2>
-      <p>Most burst geysers are covered by home insurance. We take the photos, write the report and send the quote your insurer asks for, even when the job happens at night.</p>
+      <p>Most burst geysers are covered by home insurance. We take the photos and write the report and the quote, even when the job happens at night. You send them to your insurer.</p>
     </div>
-    <div class="claim-wrap">
-    <span class="claim-pipe" aria-hidden="true"><i></i></span>
+    <figure class="report rp">
+        <div class="rp-head">
+          <svg class="rp-mark" viewBox="1 2 47 47" aria-hidden="true"><use href="#mark"/></svg>
+          <p class="rp-t">Burst geyser report</p>
+        </div>
+        <dl>
+          <div><dt>Call received</dt><dd class="num">21:14</dd></div>
+          <div><dt>On site</dt><dd class="num">21:52</dd></div>
+          <div><dt>Finished</dt><dd class="num">23:48</dd></div>
+          <div><dt>Cause</dt><dd>Cylinder split at the seam</dd></div>
+          <div><dt>Damage</dt><dd>Passage ceiling and carpet</dd></div>
+          <div><dt>Old geyser</dt><dd>Make, size and serial number noted</dd></div>
+          <div><dt>Work done</dt><dd>New geyser, drip tray, vacuum breakers, pressure control valve</dd></div>
+          <div><dt>Attached</dt><dd>Photos, quote, certificate</dd></div>
+        </dl>
+        <span class="rp-stamp" aria-hidden="true"><b>COC</b><i>attached</i></span>
+      <figcaption>An example. Yours carries your own times, photos and details.</figcaption>
+    </figure>
     <ol class="claim">
-      <li><span>Call or WhatsApp us, day or night</span></li>
-      <li><span>We fix it and document everything: photos, the old geyser's details, the damage</span></li>
-      <li><span>You send your insurer our report. Often your excess is all you pay</span></li>
+      <li>Call us, day or night. Stopping the water comes first</li>
+      <li>Phone your insurer before the new geyser goes in. Some must approve it</li>
+      <li>We replace it and write the report. You send it in, and your insurer decides what is covered</li>
     </ol>
-    </div>
   </div>
 </section>
 
@@ -401,34 +455,45 @@
         <h2 id="team-h" class="lifted">The people who arrive</h2>
         <p>Martin Rossouw started Lightning Plumbers 16 years ago. Today it's a full team in navy uniforms and white vans, and the number on the side of every van rings someone who can help.</p>
       </div>
-      <blockquote class="review sheet">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7H6a2 2 0 0 0-2 2v4h4v4a3 3 0 0 1-3 3M20 7h-4a2 2 0 0 0-2 2v4h4v4a3 3 0 0 1-3 3"/></svg>
-        <p>… an excellent experience … Thank you guys, excellent service as always.</p>
-        <footer>A family who have used them for 15 years, on Facebook <span class="note">· permission to confirm</span></footer>
-      </blockquote>
     </div>
   </div>
 </section>
 
 <section class="areas" id="areas" aria-labelledby="areas-h">
   <div class="wrap areas-in">
-    <div>
+    <div class="areas-copy">
       <h2 id="areas-h" class="lifted">Where we work</h2>
       <p>Somerset West, Strand, Gordon's Bay, Firgrove, Macassar and Sir Lowry's Pass. Stellenbosch on request.</p>
-      <p class="fine">Areas to confirm with Lightning Plumbers</p>
     </div>
-    <div class="close-cta">
-      <svg class="tap" viewBox="0 0 80 96" aria-hidden="true">
-        <path class="tap-body" d="M8 22h40a14 14 0 0 1 14 14v10H50v-6a4 4 0 0 0-4-4H8z"/>
-        <path class="tap-handle" d="M22 22V10M12 10h20"/>
-        <circle class="tap-drop" cx="56" cy="56" r="5"/>
-      </svg>
-      <p class="close-line">Water on the floor right now?</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="tel:+27725716179">Call 072&nbsp;571&nbsp;6179</a>
-        <a class="btn btn-ghost" href="https://wa.me/27725716179?text=Hi%20Lightning%20Plumbers%2C%20I%20need%20a%20plumber." target="_blank" rel="noopener">WhatsApp us</a>
-      </div>
-    </div>
+    <!-- The service area drawn as a water main: one line in, a branch and a valve for each place. Positions are approximate. -->
+    <svg class="map" viewBox="0 0 700 560" role="img" aria-label="Simplified map of the Helderberg coast showing Macassar, Firgrove, Somerset West, Strand, Gordon's Bay and Sir Lowry's Pass, with Stellenbosch to the north">
+      <defs><radialGradient id="sea" gradientUnits="userSpaceOnUse" cx="330" cy="290" r="270"><stop offset=".35" stop-color="#D3E3E9"/><stop offset="1" stop-color="#D3E3E9" stop-opacity="0"/></radialGradient></defs>
+      <path class="map-sea" d="M0 169C40 172 72 180 104 187 142 196 176 210 209 227 240 243 268 254 283 270 296 286 298 302 304 317 312 338 324 352 337 367 352 386 368 400 382 418 398 438 412 456 411 475 408 496 390 510 373 522 352 536 338 548 326 560H0Z"/>
+      <path class="map-shore" d="M0 169C40 172 72 180 104 187 142 196 176 210 209 227 240 243 268 254 283 270 296 286 298 302 304 317 312 338 324 352 337 367 352 386 368 400 382 418 398 438 412 456 411 475 408 496 390 510 373 522 352 536 338 548 326 560"/>
+      <text class="map-sea-t" x="120" y="380">False Bay</text>
+      <path class="map-pipe" pathLength="1" d="M134 115H352Q367 115 367 130V215"/>
+      <path class="map-pipe" pathLength="1" d="M224 115V86"/>
+      <path class="map-pipe" pathLength="1" d="M367 205Q367 220 382 220H585Q600 220 600 235V290"/>
+      <path class="map-pipe" pathLength="1" d="M367 205V290"/>
+      <path class="map-pipe" pathLength="1" d="M469 220Q484 220 484 235V440"/>
+      <path class="map-pipe map-far" pathLength="1" d="M367 160V60Q367 45 382 45H410V14"/>
+      <path class="map-far-a" d="M404 20 410 12 416 20"/>
+      <text class="map-t map-t2" x="426" y="26">Stellenbosch, on request</text>
+      <g class="map-v" style="--i:0"><circle cx="134" cy="115" r="9"/><text class="map-t" x="122" y="101" text-anchor="end">Macassar</text></g>
+      <g class="map-v" style="--i:1"><circle cx="224" cy="86" r="9"/><text class="map-t" x="224" y="68" text-anchor="middle">Firgrove</text></g>
+      <g class="map-v" style="--i:2"><circle cx="367" cy="160" r="9"/><text class="map-t" x="385" y="150" text-anchor="start">Somerset West</text></g>
+      <g class="map-v" style="--i:3"><circle cx="367" cy="290" r="9"/><text class="map-t" x="385" y="297" text-anchor="start">Strand</text></g>
+      <g class="map-v" style="--i:4"><circle cx="484" cy="440" r="9"/><text class="map-t" x="502" y="447" text-anchor="start">Gordon’s Bay</text></g>
+      <g class="map-v" style="--i:5"><circle cx="600" cy="290" r="9"/><text class="map-t" x="600" y="330" text-anchor="middle">Sir Lowry’s Pass</text></g>
+    </svg>
+  </div>
+</section>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap">
+    <h2 id="close-h">Water on the floor right now?</h2>
+    <a class="close-num" href="tel:+27725716179" aria-label="Call 072 571 6179"><span>072</span> <span>571</span> <span>6179</span></a>
+    <p>Open day and night. Rather type? <a href="https://wa.me/27725716179?text=Hi%20Lightning%20Plumbers%2C%20I%20need%20a%20plumber." target="_blank" rel="noopener">WhatsApp us a photo</a></p>
   </div>
 </section>
 
@@ -440,16 +505,18 @@
       <span class="word word-light"><b>LIGHTNING</b>PLUMBERS</span>
       <p><a href="tel:+27725716179">072&nbsp;571&nbsp;6179</a> · <a href="mailto:info@lightningplumbers.co.za">info@lightningplumbers.co.za</a></p>
     </div>
+    <ul class="foot-serv">
+      <li><a href="burst-geysers.html">Burst geysers</a></li><li><a href="burst-pipes-and-leaks.html">Burst pipes and leaks</a></li><li><a href="blocked-drains.html">Blocked drains</a></li><li><a href="plumbing-coc.html">Plumbing COC</a></li><li><a href="bathrooms-and-kitchens.html">Bathrooms and kitchens</a></li><li><a href="plumbing-maintenance.html">Plumbing maintenance</a></li>
+    </ul>
     <div class="foot-meta">
-      <span>Privacy policy (POPIA): page to write before launch</span>
       <span>Site by Coppice</span>
     </div>
   </div>
 </footer>
 
 <nav class="bar" aria-label="Quick contact">
-  <a class="btn btn-primary" href="tel:+27725716179">Call now</a>
-  <a class="btn btn-ghost" href="https://wa.me/27725716179?text=Hi%20Lightning%20Plumbers%2C%20I%20need%20a%20plumber." target="_blank" rel="noopener">WhatsApp</a>
+  <a class="btn btn-primary" href="tel:+27725716179">Call 072&nbsp;571&nbsp;6179</a>
+  <a class="btn btn-ghost bar-wa" href="https://wa.me/27725716179?text=Hi%20Lightning%20Plumbers%2C%20I%20need%20a%20plumber." target="_blank" rel="noopener"><span>WhatsApp</span><small hidden></small></a>
 </nav>
 
 <script src="main.js" defer></script>

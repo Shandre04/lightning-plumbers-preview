@@ -146,27 +146,29 @@ export function person(M, { pose = 'stand', torch = false, spanner = false } = {
 function bakkie(M) {
   const b = new Batch();
   const white = '#e6e7e3', dark = '#1f262c', trim = '#26292c';
-  b.mm('#2a2d30', -2.45, 0.34, -0.78, 2.45, 0.54, 0.78, 'matte');            // chassis
-  b.add(rbox(1.2, 0.56, 1.72, 0.14), white, 'satin', T(1.9, 0.8, 0));          // bonnet
-  b.add(rbox(1.18, 1.22, 1.72, 0.16), white, 'satin', T(0.79, 1.12, 0));       // cab
-  b.add(rbox(0.05, 0.56, 1.5, 0.02), dark, 'chrome', T(1.41, 1.43, 0, 0, 0, -0.42)); // windscreen
-  [0.862, -0.877].forEach((z) => b.mm(dark, 0.32, 1.2, z, 1.22, 1.62, z + 0.015, 'chrome')); // side windows
+  b.mm('#2a2d30', -2.45, 0.34, -0.78, 1.9, 0.54, 0.78, 'matte');            // chassis
+  // cab-forward and snub-nosed, like their own vans: the seats sit over the front wheels and the bonnet is a short lip
+  b.add(rbox(1.78, 0.6, 1.72, 0.14), white, 'satin', T(1.08, 0.84, 0));        // lower cab and nose
+  b.add(rbox(1.24, 1.22, 1.72, 0.16), white, 'satin', T(0.82, 1.12, 0));       // cab
+  b.add(rbox(0.05, 0.78, 1.5, 0.02), dark, 'chrome', T(1.6, 1.36, 0, 0, 0, 0.5)); // raked windscreen
+  [0.8, -0.8].forEach((z) => b.add(rbox(0.5, 0.62, 0.06, 0.02), white, 'satin', T(1.42, 1.2, z))); // front pillars
+  [0.862, -0.877].forEach((z) => b.mm(dark, 0.32, 1.2, z, 1.24, 1.6, z + 0.015, 'chrome')); // side windows
   b.mm(white, -2.5, 0.54, -0.86, 0.19, 1.04, 0.86, 'satin');                   // load bed
   b.add(rbox(2.62, 0.68, 1.7, 0.1), white, 'satin', T(-1.17, 1.37, 0));        // canopy
   b.mm(dark, -2.53, 1.14, -0.7, -2.5, 1.6, 0.7, 'chrome');                      // canopy rear window
-  [0.865, -0.88].forEach((z) => b.mm(COL.green, -2.5, 0.6, z, 2.5, 0.68, z + 0.015, 'satin')); // green livery band
-  b.mm(trim, 2.45, 0.42, -0.86, 2.58, 0.66, 0.86, 'matte');                     // bumpers
+  [0.865, -0.88].forEach((z) => b.mm(COL.green, -2.5, 0.6, z, 0.16, 0.68, z + 0.015, 'satin')); // green livery band
+  b.mm(trim, 1.86, 0.4, -0.86, 2.02, 0.64, 0.86, 'matte');                     // bumpers
   b.mm(trim, -2.58, 0.42, -0.86, -2.45, 0.62, 0.86, 'matte');
-  [[1.62, 0.8], [1.62, -0.8], [-1.55, 0.8], [-1.55, -0.8]].forEach(([x, z]) => {
+  [[0.98, 0.8], [0.98, -0.8], [-1.55, 0.8], [-1.55, -0.8]].forEach(([x, z]) => {
     b.mm('#2a2d30', x - 0.5, 0.62, z * 1.02 - 0.06, x + 0.5, 0.72, z * 1.02 + 0.06, 'matte'); // wheel arch
     b.add(UNIT.cyl, '#151617', 'matte', T(x, 0.36, z, Math.PI / 2, 0, 0, 0.36, 0.24, 0.36));
     b.add(UNIT.cyl, '#b5babd', 'chrome', T(x, 0.36, z + Math.sign(z) * 0.07, Math.PI / 2, 0, 0, 0.2, 0.11, 0.2));
   });
   const g = b.bake(M);
   const lamps = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.3), M.headlamp);
-  [0.6, -0.6].forEach((z) => { const l = lamps.clone(); l.position.set(2.51, 0.92, z); g.add(l); });
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), M.headPool);
-  pool.rotation.x = -Math.PI / 2; pool.position.set(4.0, 0.06, 0); pool.renderOrder = 1;
+  [0.6, -0.6].forEach((z) => { const l = lamps.clone(); l.position.set(1.975, 0.84, z); g.add(l); });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.6), M.headPool);
+  pool.rotation.x = -Math.PI / 2; pool.position.set(4.2, 0.06, 0); pool.renderOrder = 1;
   g.add(pool);
   const tails = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.2, 0.12), M.tail);
   [0.76, -0.76].forEach((z) => { const l = tails.clone(); l.position.set(-2.52, 0.86, z); g.add(l); });
@@ -179,7 +181,7 @@ function bakkie(M) {
     m.position.set(x, y, z);
     g.add(m);
   };
-  decal(0, 0.5, 0.25, 1, 0.5, 0.5, 0.78, 0.9, 0.875);
+  decal(0, 0.5, 0.25, 1, 0.42, 0.42, 0.62, 0.98, 0.882);
   decal(0, 0, 1, 0.5, 2.3, 0.575, -1.17, 1.37, 0.856);
   g.traverse((o) => { if (o.isMesh && o.material !== M.decal) o.castShadow = true; });
   g.scale.setScalar(0.7);
@@ -660,6 +662,7 @@ export function buildWorld(M, tex) {
     W.net[k] = mesh;
   }
   W.anchors.coc = V3(0.92, y1 + 0.1, 0.6);
+  W.anchors.house = V3(-1.6, FL + 1.1, 1.2);
 
   /* ---------- roof: tiles, then the roof space under them ---------- */
   const R = L.roof;
@@ -784,7 +787,7 @@ export function buildWorld(M, tex) {
   fb.add(UNIT.box, '#c7cbcd', 'metal', T(tp.x - 0.05, tp.y + 0.05, tp.z + 0.02, 0, 0, 0.5, 0.012, 0.09, 0.02)); // lift lever
   cu([V3(tp.x, tp.y, tp.z + 0.03), V3(tp.x, tp.y, tp.z + 0.12), V3(tp.x, gy0 + 0.5, tp.z + 0.12), V3(2.4, gy0 + 0.5, tp.z + 0.12), V3(H.x1 + 0.3, TOP + 0.08, tp.z + 0.12)]);
   W.anchors.tp = tp.clone().add(V3(0, 0.05, 0.05));
-  W.anchors.tray = V3(GY.x + 0.2, gy0 + 0.06, gcz + trayL / 2 + 0.2);
+  W.anchors.tray = V3(GY.x + 0.33, gy0 + 0.08, gcz + trayL / 2 - 0.12);
   // electrical isolator on the truss beside the geyser
   fb.mm('#eceeed', -0.12, gy0 + 0.6, -0.28, -0.02, gy0 + 0.8, -0.12, 'satin');
   fb.add(tubeGeo([V3(-0.07, gy0 + 0.6, -0.2), V3(-0.07, gy0 + 0.3, -0.2), V3(GY.x - 0.1, gy0 + 0.3, endZ + 0.05), V3(GY.x, gcy - 0.08, endZ + 0.05)], 0.008, 0.05, 6), '#e6e6e6', 'matte');
@@ -826,6 +829,8 @@ export function buildWorld(M, tex) {
   W.kneeler = person(M, { pose: 'kneel', torch: true, spanner: true });
   W.kneeler.rotation.y = Math.PI;
   W.kneeler.position.set(GY.x + 0.02, gy0 - 0.01, endZ + 0.5);
+  W.kneelAt = W.kneeler.position.clone();
+  W.kneelAside = V3(GY.x - 0.12, gy0 - 0.01, gcz - glen / 2 - 0.5); // the far end of the tank
   W.kneeler.visible = false;
   W.attic.add(W.kneeler);
   W.climber.visible = false;
@@ -890,9 +895,9 @@ export function buildWorld(M, tex) {
   root.add(W.pools);
 
   /* ---------- people and machines ---------- */
-  W.van = bakkie(M);
+  W.van = bakkie(M.van); // its own copies of the shared materials, clipped at the slab's edges, so it can drive off the model and back on
   W.van.position.set(2.8, 0.02, 7.45);
-  const vanShadow = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 2.4), M.blob);
+  const vanShadow = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 2.4), M.van.blob);
   vanShadow.rotation.x = -Math.PI / 2; vanShadow.position.set(0, 0.03, 0);
   W.van.add(vanShadow);
   root.add(W.van);

@@ -1,8 +1,9 @@
-// The opening: a house story in 3D. Scroll walks the crew from the street to the roof:
-// 01 the water main in the trench, 02 the drain jetted clear, 03 the bathroom renovated
-// as the roof floats up and the walls cut down, 04 the plumbing lights up for the COC,
-// 05 the geyser in the roof space bursts, the crew climbs in and swaps it,
-// 06 the roof settles, the trench is backfilled and the crew is back at the bakkie.
+// The opening: one night call-out in 3D, then the whole house by day.
+// Chapter ids (they are names, not an order; ORDER below is the order on the page):
+//   0 the house at rest under the headline
+//   5 the geyser bursts at night, the bakkie arrives, the crew swaps it
+//   4 the next day: the house opened up, with every other job the team does under way
+//   6 everything closes up again (kept in the scene, but the page now ends on 4)
 // If WebGL is missing or anything fails, the still of the house (.intro-poster) stays as the fallback.
 import * as THREE from 'three';
 import { RoomEnvironment } from './assets/vendor/RoomEnvironment.js';
@@ -15,37 +16,34 @@ const panel = document.querySelector('.intro-panel');
 const canvas = document.querySelector('.scene3d');
 const motion = document.documentElement.classList.contains('motion');
 
-/* Chapter boundaries in intro scroll progress (main.js uses the same table for the clock and the hand-off). */
-const CH = [0, 0.06, 0.17, 0.29, 0.43, 0.56, 0.9, 1];
-const chapterAt = (p) => { let i = 0; while (i < CH.length - 2 && p >= CH[i + 1]) i++; return { i, u: lin(CH[i], CH[i + 1], p) }; };
-const at = (ch, u) => CH[ch] + (CH[ch + 1] - CH[ch]) * u; // chapter-local u → intro progress
+/* Chapter boundaries in intro scroll progress (main.js uses the same numbers for the clock and the hand-off). */
+const SEG = { 0: [0, 0.11], 5: [0.11, 0.8], 4: [0.8, 1], 6: [1, 1.1] };
+const ORDER = [0, 5, 4];
+const chapterAt = (p) => { let k = 0; while (k < ORDER.length - 1 && p >= SEG[ORDER[k + 1]][0]) k++; const i = ORDER[k]; return { i, u: lin(SEG[i][0], SEG[i][1], p) }; };
+const at = (ch, u) => SEG[ch][0] + (SEG[ch][1] - SEG[ch][0]) * u; // chapter-local u → intro progress
 
 /* Camera shots. az = degrees round from the street, el = degrees up, r = half-height of the frame in metres.
    wf = how much wider than tall the frame must stay (portrait screens), tP/rP = phone overrides. */
 const S = {
-  arrive: { t: V3(-0.8, 0.3, 0.9), az: 36, el: 30, r: 8.4, wf: 1.05 },
-  pipes: { t: V3(-4.9, -0.4, 5.1), az: 22, el: 50, r: 3.7, tP: V3(-4.9, -0.3, 5.0), rP: 3.2 },
-  drains: { t: V3(7.0, 0.12, 2.3), az: 66, el: 34, r: 2.15, tP: V3(7.2, -0.05, 2.2), rP: 2.0 },
-  reno: { t: V3(2.5, 0.5, -0.7), az: 40, el: 50, r: 3.1, rP: 2.7 },
-  coc: { t: V3(-0.9, 2.0, -1.0), az: 32, el: 30, r: 8.8, wf: 1.05 },
+  arrive: { t: V3(-0.8, 0.75, 0.9), az: 36, el: 30, r: 7.2, tP: V3(-0.8, 0.3, 0.9), rP: 8.7, wf: 1.05 },
+  coc: { t: V3(-0.7, 2.95, -0.8), az: 32, el: 30, r: 8.9, tP: V3(-0.7, 2.1, -0.8), rP: 8.8, wf: 1.05 },
   roof: { t: V3(0.45, 2.4, -0.9), az: 30, el: 40, r: 4.0, tP: V3(0.5, 2.7, -0.9), rP: 3.6 },
-  burst: { t: V3(0.55, 3.7, -0.55), az: 26, el: 38, r: 2.6, tP: V3(0.55, 4.0, -0.6), rP: 2.4 },
-  fix: { t: V3(2.2, 2.7, -1.6), az: 42, el: 34, r: 3.0, rP: 2.9 },
-  done: { t: V3(0.5, 3.75, -0.6), az: 30, el: 38, r: 2.6, tP: V3(0.5, 4.15, -0.65), rP: 2.4 },
-  settle: { t: V3(-0.5, 0.2, 1.6), az: 40, el: 28, r: 9.6, wf: 1.05 },
+  burst: { t: V3(0.55, 4.05, -0.55), az: 26, el: 38, r: 2.6, tP: V3(0.55, 4.0, -0.6), rP: 2.4 },
+  gate: { t: V3(1.6, 1.35, 5.6), az: 26, el: 25, r: 3.5, wf: 1.5, tP: V3(2.3, 0.6, 6.4), rP: 2.6 },
+  fix: { t: V3(1.5, 3.5, -1.0), az: 38, el: 34, r: 2.7, tP: V3(1.3, 3.5, -0.9), rP: 2.5 },
+  done: { t: V3(0.55, 4.48, -0.3), az: 40, el: 26, r: 0.95, wf: 1.2, tP: V3(0.45, 4.3, -0.2), rP: 0.95 },
+  settle: { t: V3(-0.5, 0.2, 1.6), az: 40, el: 28, r: 7.6, rP: 9.2, wf: 1.05 },
 };
 /* Key shots over the scroll: [start moving, arrive, shot]. Between arrivals the camera holds with a slow drift. */
 const KF = [
   [0, 0, S.arrive],
-  [at(1, 0), at(1, 0.35), S.pipes],
-  [at(2, 0), at(2, 0.32), S.drains],
-  [at(3, 0), at(3, 0.3), S.reno],
-  [at(4, 0), at(4, 0.3), S.coc],
-  [at(4, 0.94), at(5, 0.14), S.roof],
-  [at(5, 0.17), at(5, 0.26), S.burst],
-  [at(5, 0.45), at(5, 0.53), S.fix],
-  [at(5, 0.82), at(5, 0.9), S.done],
-  [at(6, 0), at(6, 0.32), S.settle],
+  [at(5, 0), at(5, 0.13), S.roof],
+  [at(5, 0.16), at(5, 0.25), S.burst],
+  [at(5, 0.29), at(5, 0.35), S.gate],
+  [at(5, 0.45), at(5, 0.54), S.fix],
+  [at(5, 0.8), at(5, 0.88), S.done],
+  [at(4, 0), at(4, 0.32), S.coc],
+  [at(6, 0), at(6, 0.4), S.settle],
 ];
 const STILL_SHOT = { t: V3(-0.9, 2.3, -0.2), az: 34, el: 30, r: 9.6, wf: 1.05 };
 const LIFT = 3.4;     // how far the roof space floats up in the exploded view
@@ -53,10 +51,10 @@ const LIFT_GEYSER = 1.1; // in the geyser chapter it comes back down to just abo
 
 /* The three fix beats in the geyser chapter: [from, to, text, anchor] in chapter-local u. */
 const BEATS = [
-  [0.48, 0.6, 'Isolator off at the DB', 'db'],
-  [0.6, 0.7, 'Valve closed', 'pcv'],
-  [0.7, 0.85, 'Old geyser out', 'hatch'],
-  [0.85, 0.93, 'New geyser on its drip tray', 'geyserTop'],
+  [0.575, 0.64, 'Water off', 'pcv'],
+  [0.64, 0.7, 'Power checked off at the DB', 'db'],
+  [0.7, 0.81, 'Old geyser out', 'hatch'],
+  [0.81, 0.87, 'New geyser on its drip tray', 'geyserTop'],
 ];
 
 function start() {
@@ -78,6 +76,12 @@ function start() {
     // a transparent canvas: the page's own paper and dot grid show through around the model
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
   } catch (err) { return; }
+  // Only now is the intro given its long scroll: without 3D it stays one screen. Someone who is already
+  // further down (a slow connection, or a link to a section) keeps the short version, so nothing jumps.
+  if (motion) {
+    if (window.scrollY > window.innerHeight * 0.3) { renderer.dispose(); return; }
+    intro.classList.add('is-tall');
+  }
   renderer.setClearColor(0x000000, 0);
   renderer.autoClear = false; // draw() clears once, then lays the fade over the model
   let curDpr = sharpDpr;
@@ -110,6 +114,14 @@ function start() {
     const g = c.getContext('2d');
     const blobs = [[128, 128, 110, 1], [88, 104, 70, 1], [172, 150, 74, 1], [118, 188, 62, 0.9], [162, 82, 56, 0.9], [74, 162, 48, 0.8]];
     for (const [x, y, r, a] of blobs) { const grd = g.createRadialGradient(x, y, 0, x, y, r); grd.addColorStop(0, 'rgba(255,255,255,' + a + ')'); grd.addColorStop(0.72, 'rgba(255,255,255,' + a * 0.9 + ')'); grd.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grd; g.fillRect(0, 0, 256, 256); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  // light on the ground: a white falloff for additive glows (the shadow blob is dark, so it cannot be reused)
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, '#fff'); grd.addColorStop(0.45, 'rgba(255,255,255,.42)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   const hdr = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
@@ -147,7 +159,7 @@ function start() {
     coldGlow: glowMat('#2f86e0', 1),
     hotGlow: glowMat('#e8692a', 1),
     wasteGlow: glowMat('#8d989e', 1),
-    pool: new THREE.MeshBasicMaterial({ map: tex.blob, color: '#ffc27a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+    pool: new THREE.MeshBasicMaterial({ map: glowTex, color: '#ffc27a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
     tankOld: std({ color: '#9c9f9a', roughness: 0.62, metalness: 0.55 }),
     tankNew: std({ color: '#d4dade', roughness: 0.22, metalness: 0.9 }),
     lever: std({ color: '#3a3f42', roughness: 0.4, emissive: '#2BA84A', emissiveIntensity: 0 }),
@@ -158,7 +170,7 @@ function start() {
     atticCut: withPoche(std({ vertexColors: true, roughness: 0.9, clippingPlanes: [atticClip], clipShadows: true }), '#55504a'),
     batt: withPoche(std({ color: '#d9cba2', roughness: 1, clippingPlanes: [atticClip], clipShadows: true }), '#6a6052'),
     headlamp: new THREE.MeshBasicMaterial({ color: '#a29d93' }),
-    headPool: new THREE.MeshBasicMaterial({ map: tex.blob, color: '#ffe2b0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+    headPool: new THREE.MeshBasicMaterial({ map: glowTex, color: '#ffe2b0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
     blob: new THREE.MeshBasicMaterial({ map: tex.blob, transparent: true, opacity: 0.42, depthWrite: false, color: '#1d2420' }),
     // the model's shadow on the page below it, like an architect's model on a white table
     blobSoft: new THREE.MeshBasicMaterial({ map: tex.blob, transparent: true, opacity: 0.26, depthWrite: false, color: '#26302a' }),
@@ -171,6 +183,11 @@ function start() {
     mark: new THREE.MeshBasicMaterial({ color: '#2BA84A', transparent: true, depthTest: false, depthWrite: false, toneMapped: false }),
   };
 
+  // the bakkie leaves and returns by driving over the edge of the slab, so its materials stop there
+  const edgeClip = [new THREE.Plane(V3(1, 0, 0), -L.slab.x0), new THREE.Plane(V3(-1, 0, 0), L.slab.x1)];
+  M.van = { ...M };
+  for (const k of ['matte', 'satin', 'metal', 'chrome', 'headlamp', 'headPool', 'tail', 'decal', 'blob']) { M.van[k] = M[k].clone(); M.van[k].clippingPlanes = edgeClip; }
+
   const W = buildWorld(M, tex);
   scene.add(W.root);
 
@@ -180,6 +197,7 @@ function start() {
   scene.add(hemi);
   const HEMI_DAY = new THREE.Color('#ffffff'), HEMI_NIGHT = new THREE.Color('#8ea6d8');
   const KEY_DAY = new THREE.Color('#fff4e6'), KEY_NIGHT = new THREE.Color('#a9c0f0'); // moonlight
+  const LAMP_OFF = M.headlamp.color.clone(), LAMP_ON = new THREE.Color('#fff6df');
   const STAIN = M.stain.color.clone();
   const key = new THREE.DirectionalLight('#fff4e6', 2.1);
   key.position.set(-14, 20, 13);
@@ -199,7 +217,10 @@ function start() {
   head.position.copy(lampPos).add(V3(0, 0.05, 0));
   const lens = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.015, 0.16), M.lamp);
   lens.position.copy(lampPos).add(V3(0, 0.005, 0));
-  scene.add(head, lens);
+  // the pool of light it throws on the street, at night only
+  const lampPool = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.2), new THREE.MeshBasicMaterial({ map: glowTex, color: '#ffd9a0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, clippingPlanes: [...edgeClip, new THREE.Plane(V3(0, 0, -1), L.slab.z1)] }));
+  lampPool.rotation.x = -Math.PI / 2; lampPool.position.set(lampPos.x, 0.1, lampPos.z - 0.2); lampPool.renderOrder = 1;
+  scene.add(head, lens, lampPool);
   // No point or spot lights: each one would be paid for in every shaded pixel. The green "fixed" moments and the
   // warm light after the swap are carried by emissive accents and a warmer sky light instead.
   const HEMI_WARM = new THREE.Color('#ffe6c4');
@@ -210,7 +231,11 @@ function start() {
   const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), M.drop, N);
   drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   drops.frustumCulled = false;
-  scene.add(drops);
+  // Everything that moves on its own (drops, mist, splash rings) lives in a second scene, drawn over the first.
+  // While the camera holds, the house itself is drawn once and reused, and only the water is redrawn (see hold()).
+  const live = new THREE.Scene(), liveAttic = new THREE.Group();
+  liveAttic.matrixAutoUpdate = false;
+  live.add(drops, liveAttic);
   const P = Array.from({ length: N }, () => ({ life: 0, p: V3(0, 0, 0), v: V3(0, 0, 0), g: 6, floor: -9, size: 0.01 }));
   const hide = new THREE.Matrix4().makeScale(0, 0, 0);
   const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = V3(0, 0, 0), UP = V3(0, 1, 0), dir = V3(0, 0, 0);
@@ -250,7 +275,8 @@ function start() {
     alive = any;
     drops.instanceMatrix.needsUpdate = true;
   };
-  const acc = { jet: 0, burst: 0, tray: 0, debris: 0, drip: 0 };
+  const dryUp = () => { for (const q of P) if (q.life > 0.12 && q.g !== 7) q.life = 0.12; }; // (g 7 is the tray draining outside)
+  const acc = { burst: 0, tray: 0, drip: 0 };
   let dropK = (phoneish ? 1.4 : 1) * (low ? 1.45 : 1.25); // bigger drops on small screens and smaller pools, so the jets still read
   const JETS = [V3(1.9, 1.75, 0.35), V3(0.85, 2.3, -0.55), V3(2.3, 0.7, -0.85)]; // aimed away from the cut, so they land on the insulation
   // move a tank between its cradle (t = 0) and down through the roof hatch (t = 1)
@@ -270,7 +296,7 @@ function start() {
   })();
   const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, color: '#d6e9f7', transparent: true, opacity: 0, depthWrite: false }));
   mist.position.copy(W.burstPoint).add(V3(0.15, 0.05, 0.15));
-  W.attic.add(mist);
+  liveAttic.add(mist);
 
   const ringG = new THREE.RingGeometry(0.82, 1, 40);
   ringG.rotateX(-Math.PI / 2);
@@ -279,18 +305,8 @@ function start() {
     const g = 6.5, h = W.burstPoint.y - (W.trayY + 0.005), t = (v.y + Math.sqrt(v.y * v.y + 2 * g * h)) / g;
     const m = new THREE.Mesh(ringG, M.splash.clone()); m.visible = false;
     m.position.set(W.burstPoint.x + v.x * t, W.trayY + 0.005, W.burstPoint.z + v.z * t); m.renderOrder = 2;
-    W.attic.add(m); return m;
+    liveAttic.add(m); return m;
   });
-
-  /* ---------- COC check markers: rings that light as each check ticks ---------- */
-  const ringGeo = new THREE.TorusGeometry(0.2, 0.028, 8, 36);
-  const markAt = (pos, parent) => { const m = new THREE.Mesh(ringGeo, M.mark); m.rotation.x = -Math.PI / 2; m.position.copy(pos); m.renderOrder = 3; m.scale.setScalar(0.001); m.visible = false; parent.add(m); return m; };
-  const marks = [ // same order as the checks on the card
-    markAt(W.anchors.geyserTop.clone().add(V3(0, -0.05, 0)), W.attic),
-    markAt(W.anchors.meter.clone().add(V3(0, 0.04, 0)), W.root),
-    markAt(W.anchors.gully.clone(), W.root),
-    markAt(W.anchors.isoValve.clone(), W.root),
-  ];
 
   /* ---------- callouts: DOM labels pinned to 3D points ---------- */
   const story = panel.querySelector('.story');
@@ -299,7 +315,8 @@ function start() {
     dot: el.querySelector('.co-dot'), line: el.querySelector('.co-line'), card: el.querySelector('.co-card'), on: false, w: 0, h: 0,
     checks: [...el.querySelectorAll('.co-checks li')],
   }));
-  const tags = [...panel.querySelectorAll('.tag')].map((el) => ({ el, at: el.dataset.at, label: el.querySelector('.tag-t') }));
+  const tags = [...panel.querySelectorAll('.tag')].map((el) => ({ el, at: el.dataset.at, day: !!el.closest('.day'), label: el.querySelector('.tag-t') }));
+  const keys = [...panel.querySelectorAll('.tag-key')];
   const beatEl = panel.querySelector('.beat');
   const beatT = beatEl?.querySelector('.beat-t');
   const copyEl = panel.querySelector('.intro-copy');
@@ -327,9 +344,7 @@ function start() {
     else inset.bottom = Math.max(0, pb.bottom - cb.top);
     story.style.setProperty('--free-w', `${Math.round(w - inset.right)}px`);
     measureCards();
-    const cardH = Math.max(...cos.filter((c) => !c.el.classList.contains('co-coc')).map((c) => c.h)) + 20;
-    if (dockBottom) inset.bottom = Math.max(inset.bottom, cardH);
-    else if (docked) inset.top = cardH;
+    if (docked && !dockBottom) inset.top = Math.max(0, ...keys.map((k) => k.offsetHeight)) + 12; // the numbered key on small phones
     if (!motion) inset = { top: 0, bottom: 0, left: 0, right: 0 };
     bounds = { w, h, top: inset.top, bottom: h - inset.bottom, left: 0, right: w - inset.right };
     const offX = (inset.right - inset.left) / 2, offY = (inset.bottom - inset.top) / 2;
@@ -395,24 +410,33 @@ function start() {
     return { t: a.t.clone().lerp(b.t, e), az: lerp(a.az, b.az, e) + drift, el: lerp(a.el, b.el, e), r: lerp(a.r, b.r, e), wf: lerp(a.wf, b.wf, e) };
   };
 
+  /* ---------- the parts of the house that are simply there: tiled bathroom, clear drain ---------- */
+  W.floorTiles.userData.cells.forEach((c, k) => { tmpM.makeTranslation(c.x, L.floor + 0.02, c.z); W.floorTiles.setMatrixAt(k, tmpM); });
+  W.floorTiles.instanceMatrix.needsUpdate = true;
+  W.wallTiles.userData.cells.forEach((c, k) => { tmpQ.setFromAxisAngle(UP, c.ry); tmpS.set(1, 1, 1); tmpM.compose(V3(c.x, c.y, c.z), tmpQ, tmpS); W.wallTiles.setMatrixAt(k, tmpM); });
+  W.wallTiles.instanceMatrix.needsUpdate = true;
+  W.nozzle.visible = W.blockage.visible = false;
+  W.flow.scale.set(1, W.drainRun.z1 - W.drainRun.z0 + 0.2, 1);
+  W.flow.position.z = (W.drainRun.z0 - 0.2 + W.drainRun.z1) / 2;
+  M.flow.emissiveIntensity = 0.3;
+
   /* ---------- load entrance: the bakkie drives up to the gate ---------- */
   const t0 = performance.now();
   const arrival = (now) => (motion ? easeOut(clamp01((now - t0 - 250) / 2600)) : 1);
 
   /* ---------- the story, as a pure function of scroll progress ---------- */
   const FL = L.floor;
+  let quiet = false; // the camera is at rest: only water can still be moving
   let beatIdx = -2, beatW = 0, busy = true, shadowSig = '', shadowCh = -1, frameNo = 0, shadowFrame = 0;
   const apply = (p, dt, now) => {
     const still = !motion;
     const { i: ci, u } = chapterAt(p);
     intro.dataset.scene = still ? 'still' : String(ci);
-    const uc = (ch) => (still ? 1 : lin(CH[ch], CH[ch + 1], p)); // local progress of any chapter
 
-    /* light: soft daylight; the model dims a little while the pipes glow (04), and night falls on it just before the burst (05).
+    /* light: soft daylight; night falls on the model for the call-out (05) and stays, warmed by the work light, until the new geyser is in.
        Only the model dims: the page around it stays as it is. */
-    const dim = still ? 0 : 0.5 * smooth(at(4, 0), at(4, 0.1), p) * (1 - smooth(at(4, 0.92), at(5, 0.08), p));
-    const u5n = ci === 5 ? u : 0;
-    const night = still ? 0 : smooth(0.05, 0.17, u5n) * (1 - smooth(0.84, 0.92, u5n));
+    const dim = still ? 0 : 0.5 * smooth(at(4, 0.2), at(4, 0.35), p) * (1 - smooth(at(4, 1), at(6, 0.05), p));
+    const night = still ? 0 : smooth(at(5, 0.03), at(5, 0.14), p) * (1 - 0.42 * smooth(at(5, 0.8), at(5, 0.88), p)) * (1 - smooth(at(5, 0.99), at(4, 0.22), p));
     const lights = motion ? smooth(0.15, 0.45, (now - t0) / 2600) : 1;
     key.intensity = 2.0 * (1 - 0.4 * dim) * (1 - 0.72 * night);
     key.color.copy(KEY_DAY).lerp(KEY_NIGHT, night);
@@ -420,112 +444,57 @@ function start() {
     hemi.color.copy(HEMI_DAY).lerp(HEMI_NIGHT, night);
     fillLight.intensity = 0.55 * (1 - 0.3 * dim) * (1 - 0.5 * night);
     scene.environmentIntensity = 0.55 * (1 - 0.4 * dim) * (1 - 0.55 * night);
-    const cutCalm = still ? 0 : smooth(at(3, 0), at(3, 0.2), p) * (1 - smooth(at(6, 0), at(6, 0.3), p));
+    const cutCalm = still ? 0 : smooth(at(5, 0), at(5, 0.12), p) * (1 - smooth(at(6, 0), at(6, 0.3), p));
     M.glass.emissiveIntensity = lights * (0.35 + 0.9 * night + 0.3 * dim) * (1 - 0.5 * cutCalm * (1 - night));
     M.stain.color.copy(STAIN).multiplyScalar(1 - 0.6 * night); // unlit, so it is dimmed by hand
     // the darker model fades out sooner, so the clock and the small chapter labels keep clean paper behind them
     const pull = fadeMat.uniforms.axis.value ? 0 : night;
     fadeMat.uniforms.a.value = fadeA - 0.1 * pull; fadeMat.uniforms.b.value = fadeB - 0.13 * pull;
-    M.pool.opacity = 0.16 * lights * (0.4 + night) * (1 - dim);
+    M.pool.opacity = 0.5 * lights * night * (1 - dim);
 
-    /* van */
-    W.van.position.x = lerp(-7.6, 2.8, arrival(now));
+    /* the bakkie: at the gate for the day's work, gone by evening, back at 21:52 with its headlights on */
+    const leave = still ? 0 : easeInOut(lin(at(0, 0.75), at(5, 0.1), p)), back = still ? 1 : easeOut(lin(at(5, 0.31), at(5, 0.405), p));
+    W.van.position.x = p < at(5, 0.25) ? lerp(lerp(-7.6, 2.8, arrival(now)), 11.5, leave) : lerp(-13, 2.8, back);
+    W.van.visible = leave < 1 || back > 0;
+    M.van.headlamp.color.copy(LAMP_OFF).lerp(LAMP_ON, night);
+    M.van.headPool.opacity = 0.85 * night;
+    lampPool.material.opacity = 0.42 * night;
 
-    /* the settle: roof down, trench backfilled, the crew back at the bakkie */
-    const settle = still ? 0 : smooth(at(6, 0), at(6, 0.35), p);
-    const fill = still ? 0 : smooth(at(6, 0.12), at(6, 0.45), p);
+    /* the garden is whole at night; by day the trench is open for the new main, and it is closed again as everything settles */
+    const settle = still ? 0 : smooth(at(6, 0), at(6, 0.4), p);
+    const dug = still ? 1 : smooth(at(4, 0), at(4, 0.22), p) * (1 - smooth(at(6, 0), at(6, 0.3), p));
+    const fill = 1 - dug;
     W.backfill.visible = fill > 0.001;
     W.backfill.scale.y = Math.max(0.001, fill);
     W.spoil.children.forEach((m) => { if (!m.isMesh) { m.visible = fill < 0.3; return; } m.userData.s ??= m.scale.clone(); m.scale.copy(m.userData.s).multiplyScalar(1 - fill * 0.999); });
     W.spoil.visible = fill < 0.99;
-    W.coil.visible = !still && ci <= 1;
-    const crewHome = !still && p > at(6, 0.25);
-    W.crewTrench.visible = !crewHome;
-    W.crewSettle.visible = crewHome;
-    W.crewDrain.visible = !still && (ci <= 2 || (ci === 3 && u < 0.08));
-    W.crewVan.visible = still || !W.crewDrain.visible;
+    W.coil.visible = !still && dug > 0.6;
+    W.crewTrench.visible = still || dug > 0.7;
+    W.crewDrain.visible = !still && dug > 0.5;
+    W.crewSettle.visible = !still && p > at(6, 0.25);
+    W.crewVan.visible = still || (p > at(5, 0.44) && !W.crewDrain.visible);
 
     /* 01 trench: the new main draws from the street, through the meter, along the trench to the house */
-    const draw = still ? 1 : lin(at(1, 0.18), at(1, 0.75), p);
+    const draw = still ? 1 : p < at(4, 0) ? 1 : lin(at(4, 0.2), at(4, 0.5), p);
     W.main.geometry.setDrawRange(0, Math.floor(W.main.geometry.index.count * draw / 6) * 6);
     W.mainStripe.geometry.setDrawRange(0, Math.floor(W.mainStripe.geometry.index.count * draw / 6) * 6);
     W.isoValve.visible = draw > 0.45;
 
-    /* 02 drain: jet down the rodding eye, along the run, through the blockage */
-    const R = W.drainRun;
-    const u2 = still ? 1 : (ci === 2 ? u : ci > 2 ? 1 : 0);
-    const down = lin(0.3, 0.38, u2), along = easeInOut(lin(0.38, 0.86, u2));
-    const nz = lerp(R.z0, R.z1 - 0.2, along);
-    const jetting = !still && u2 > 0.3 && u2 < 0.88;
-    W.nozzle.visible = jetting;
-    if (jetting) W.nozzle.position.set(R.x, down < 1 ? lerp(0.15, R.y, down) : R.y, down < 1 ? R.z0 : nz);
-    const cleared = still ? 1 : clamp01((nz - 3.95) / 0.5) * (along > 0 ? 1 : 0);
-    const bs = 1 - easeOut(cleared);
-    W.blockage.visible = bs > 0.02;
-    W.blockage.scale.set(0.12 * bs + 0.001, 0.1 * bs + 0.001, 0.3 * bs + 0.001);
-    const flowEnd = cleared > 0.6 ? R.z1 : Math.max(R.z0 + 0.1, Math.min(nz, 3.9));
-    const showFlow = still || u2 > 0.34 || ci > 2;
-    W.flow.visible = showFlow;
-    if (showFlow) {
-      const z0 = R.z0 - 0.2, len = Math.max(0.05, (cleared > 0.6 || ci > 2 || still ? R.z1 : flowEnd) - z0);
-      W.flow.scale.set(1, len, 1);
-      W.flow.position.z = z0 + len / 2;
-    }
-    if (jetting && down >= 1 && dt > 0) {
-      acc.jet += dt * 260 * rateK;
-      while (acc.jet > 1) { acc.jet--; emit(W.nozzle.position, V3((Math.random() - 0.5) * 0.5, Math.random() * 0.6, -1.4 - Math.random()), { life: 0.32, g: 3, floor: R.y - 0.1, size: 0.015 * dropK, spread: 0.4, tone: Math.random() < 0.7 ? WATER.bright : WATER.mid }); }
-      if (cleared > 0 && cleared < 1) { acc.debris += dt * 80 * rateK; while (acc.debris > 1) { acc.debris--; emit(V3(R.x, R.y, 4.1), V3((Math.random() - 0.5) * 0.4, Math.random() * 0.5, 0.6 + Math.random()), { life: 0.5, g: 2, floor: R.y - 0.1, size: 0.016 * dropK }); } }
-    }
-
-    /* 03 renovation: the roof floats up in two layers, the walls cut down, the bathroom goes in */
-    const explode = still ? 1 : smooth(at(3, 0.05), at(3, 0.3), p);
-    const toGeyser = still ? 0 : smooth(at(4, 0.92), at(5, 0.14), p);
+    /* the roof floats up in two layers and the walls cut down: just clear of the walls for the geyser, high above the house by day */
+    const explode = still ? 1 : smooth(at(5, 0), at(5, 0.13), p);
+    const toGeyser = still ? 0 : 1 - smooth(at(4, 0), at(4, 0.3), p);
     const lift = explode * lerp(LIFT, LIFT_GEYSER, toGeyser) * (1 - settle);
     W.roof.position.y = lift;
     W.cover.position.y = explode * lerp(LIFT * 0.85, 5.0, toGeyser) * (1 - settle);
     W.risers.scale.y = Math.max(0.001, lift);
     W.netRisers.scale.y = Math.max(0.001, lift);
     W.risers.visible = lift > 0.01;
-    const cut = still ? 1 : smooth(at(3, 0.08), at(3, 0.32), p) * (1 - smooth(at(6, 0.05), at(6, 0.4), p));
+    const cut = still ? 1 : smooth(at(5, 0.01), at(5, 0.14), p) * (1 - smooth(at(6, 0.05), at(6, 0.4), p));
     wallClip.constant = lerp(L.wallTop + 0.3, 1.32, cut);
-    const u3 = uc(3);
-    const ft = W.floorTiles, ftc = ft.userData.cells, rowsF = ft.userData.rows;
-    const tp = still ? 99 : lin(0.4, 0.62, u3) * (rowsF + 1.5);
-    ftc.forEach((c, k) => {
-      const e = easeOut(clamp01(tp - c.row - c.col * 0.08));
-      if (e <= 0) { ft.setMatrixAt(k, hide); return; }
-      tmpM.makeTranslation(c.x, FL + 0.02 + (1 - e) * 0.45, c.z);
-      if (e < 1) tmpM.scale(tmpS.set(0.7 + 0.3 * e, 1, 0.7 + 0.3 * e));
-      ft.setMatrixAt(k, tmpM);
-    });
-    ft.instanceMatrix.needsUpdate = true;
-    const wt = W.wallTiles, wtc = wt.userData.cells, rowsW = wt.userData.rows;
-    const wp = still ? 99 : lin(0.55, 0.75, u3) * (rowsW + 1.5);
-    wtc.forEach((c, k) => {
-      const e = easeOut(clamp01(wp - c.row));
-      if (e <= 0) { wt.setMatrixAt(k, hide); return; }
-      tmpQ.setFromAxisAngle(UP, c.ry);
-      tmpS.set(e, e, 1);
-      tmpM.compose(tmpS.clone().set(c.x, c.y - (1 - e) * 0.1, c.z), tmpQ, tmpS);
-      wt.setMatrixAt(k, tmpM);
-    });
-    wt.instanceMatrix.needsUpdate = true;
-    const land = (obj, a0, a1) => {
-      const e = still ? 1 : easeOut(lin(a0, a1, u3));
-      obj.visible = e > 0.001;
-      obj.position.y = (1 - e) * 0.5;
-    };
-    land(W.vanity, 0.72, 0.8);
-    land(W.toilet, 0.76, 0.84);
-    land(W.shower, 0.8, 0.88);
-    const wd = still ? 1 : lin(0.84, 0.95, u3);
-    W.bathWaste.visible = wd > 0;
-    W.bathWaste.geometry.setDrawRange(0, Math.floor(W.bathWaste.geometry.index.count * wd / 6) * 6);
-
     /* 04 the system lights up: hot, cold and waste, with dashes flowing; the checks tick with a marker each */
-    const u4 = still ? 1 : (ci === 4 ? u : ci > 4 ? 1 : 0);
-    const grow = still ? 1 : lin(0.08, 0.45, u4);
-    const glowAmt = still ? 0.9 : smooth(at(4, 0), at(4, 0.1), p) * (1 - smooth(at(4, 0.92), at(5, 0.08), p));
+    const u4 = still ? 1 : (ci === 4 ? u : ci === 6 ? 1 : 0);
+    const grow = still ? 1 : lin(0.2, 0.5, u4);
+    const glowAmt = still ? 0.9 : smooth(at(4, 0.15), at(4, 0.25), p) * (1 - smooth(at(4, 1), at(6, 0.08), p));
     for (const [k, m] of Object.entries(W.net)) {
       const n = m.geometry.index.count;
       m.geometry.setDrawRange(0, Math.floor(n * grow / 6) * 6);
@@ -536,52 +505,46 @@ function start() {
     const atticGlow = grow > 0.55 && glowAmt > 0.02;
     W.netAttic.forEach((m) => { m.visible = atticGlow; });
     W.netRisers.visible = atticGlow && lift > 0.02;
-    const ticks = [0.46, 0.58, 0.7, 0.82];
-    const cocOn = still || (ci === 4 && u4 > 0.3 && glowAmt > 0.05);
-    marks.forEach((m, k) => {
-      const e = still ? 0 : easeOut(lin(ticks[k], ticks[k] + 0.05, u4)) * glowAmt;
-      m.visible = e > 0.01;
-      m.scale.setScalar(Math.max(0.001, e * (1 + 0.25 * Math.max(0, 1 - lin(ticks[k], ticks[k] + 0.08, u4)))));
-    });
-    const coc = cos.find((c) => c.checks.length);
-    if (coc) coc.checks.forEach((li, k) => li.classList.toggle('done', still || (cocOn && u4 > ticks[k])));
-
     /* 05 the geyser: burst at 21:14, the crew climbs in at 21:52, isolator off, valve closed, new geyser on its tray */
-    const u5 = still ? 1 : (ci === 5 ? u : ci > 5 ? 1 : 0);
-    const spray = still ? 0 : smooth(0.18, 0.22, u5) * (1 - smooth(0.62, 0.66, u5));
-    const isoOff = smooth(0.5, 0.54, u5), closed = smooth(0.6, 0.64, u5);
+    const u5 = still ? 1 : (ci === 5 ? u : p > SEG[5][0] ? 1 : 0);
+    const spray = still ? 0 : smooth(0.18, 0.22, u5) * (1 - smooth(0.53, 0.565, u5));
+    const isoOff = smooth(0.64, 0.67, u5), closed = smooth(0.53, 0.565, u5);
     W.isoLever.rotation.x = isoOff * 1.1;
     W.dbLever.rotation.x = -isoOff * 1.2;
     W.valveLever.rotation.y = -closed * Math.PI / 2;
-    const fixGlow = still ? 0.4 : 1.4 * smooth(0.84, 0.88, u5) * (1 - smooth(0.94, 1, u5));
+    const fixGlow = still ? 0.4 : 1.4 * smooth(0.8, 0.84, u5) * (1 - smooth(0.94, 1, u5));
     M.lever.emissiveIntensity = still ? 0.6 : Math.max(isoOff * (1 - smooth(0.9, 1, u5)) * 1.2, fixGlow * 0.5);
     const level = still ? 0 : smooth(0.2, 0.5, u5) * (1 - smooth(0.66, 0.82, u5));
     W.trayWater.visible = level > 0.01;
     W.trayWater.position.y = L.wallTop + 0.13 + level * 0.06;
     W.trayWater.scale.set(0.3 + 0.7 * Math.min(1, level * 1.6), 0.3 + 0.7 * Math.min(1, level * 1.6), 1);
-    const stain = still ? 0 : smooth(0.2, 0.42, u5) * (1 - smooth(0.92, 1, u5) * 0.6);
+    const stain = still ? 0 : smooth(0.2, 0.42, u5) * (1 - smooth(0.8, 0.9, u5) * 0.75) * (ci === 5 ? 1 : 0);
     W.stain.visible = stain > 0.01;
     W.stain.scale.set(0.6 + 2.0 * stain, 0.6 + 2.4 * stain, 1);
     M.stain.opacity = 0.5 * Math.min(1, stain * 2.5);
     // the section cut through the roof space, so the lit rooms show below the geyser
-    const cutA = still ? 0 : smooth(at(4, 0.94), at(5, 0.1), p) * (1 - smooth(at(5, 0.99), at(6, 0.1), p));
+    const cutA = still ? 0 : smooth(at(5, 0), at(5, 0.1), p) * (1 - smooth(at(4, 0), at(4, 0.15), p));
     atticClip.constant = cutA > 0.001 ? lerp(L.house.z1 + 0.4, L.atticCut, cutA) : 50;
-    const puddle = still ? 0 : smooth(0.3, 0.62, u5) * (1 - settle);
+    const puddle = still ? 0 : smooth(0.3, 0.62, u5) * (1 - smooth(at(4, 0), at(4, 0.1), p));
     W.puddle.visible = puddle > 0.01;
     W.puddle.scale.setScalar(Math.max(0.001, puddle));
     // old tank out through the hatch (slide over, stand it up, lower it down), then the new one back the same way
-    const outOld = still ? 1 : lin(0.7, 0.78, u5);
-    const inNew = still ? 1 : lin(0.78, 0.85, u5);
+    const outOld = still ? 1 : lin(0.7, 0.77, u5);
+    const inNew = still ? 1 : lin(0.77, 0.83, u5);
     hatchMove(W.oldTank, outOld);
     hatchMove(W.newTank, 1 - inNew);
     W.fittings.visible = !(outOld > 0 && outOld < 1) && !(inNew > 0 && inNew < 1); // the connections come off while a tank is moving
     W.newTank.visible = inNew > 0.001 && W.newTank.visible;
-    const climb = still ? 0 : easeInOut(lin(0.36, 0.46, u5));
-    const kneeling = !still && ci === 5 && u5 >= 0.47 && u5 < 0.985;
+    const climb = still ? 0 : easeInOut(lin(0.46, 0.53, u5));
+    const kneeling = !still && ci === 5 && u5 >= 0.54;
     W.climber.visible = ci === 5 && climb > 0.001 && !kneeling;
     W.climber.position.y = lerp(W.climberY[0], W.climberY[1], climb);
     W.kneeler.visible = kneeling;
-    const warm = ci === 5 || ci === 6 ? smooth(0.86, 0.92, u5) * (1 - settle) : 0; // the work light after the swap
+    // for the finished install he moves from the valves round to the far side of the tank, out of the way of what is being shown
+    const aside = easeInOut(lin(0.8, 0.86, u5));
+    W.kneeler.position.set(lerp(W.kneelAt.x, W.kneelAside.x, aside) - 0.7 * Math.sin(Math.PI * aside), W.kneelAt.y, lerp(W.kneelAt.z, W.kneelAside.z, aside));
+    W.kneeler.rotation.y = lerp(Math.PI, 0, aside);
+    const warm = ci === 5 ? smooth(0.78, 0.86, u5) : ci === 4 ? 1 - smooth(0, 0.15, u) : 0; // the work light after the swap
     if (warm > 0) hemi.color.lerp(HEMI_WARM, 0.5 * warm);
     mist.material.opacity = 0.14 * spray * (0.85 + 0.15 * Math.sin(now * 0.004));
     mist.scale.setScalar(0.8 + 0.4 * spray);
@@ -615,15 +578,13 @@ function start() {
         acc.drip += dt * 14 * stain * Math.max(0.5, rateK);
         while (acc.drip > 1) { acc.drip--; emit(W.dripFrom.clone().add(lifted).add(V3((Math.random() - 0.5) * 0.3, 0, (Math.random() - 0.5) * 0.3)), V3(0, -0.5, 0), { life: 2.5, g: 9, floor: FL + 0.02, size: 0.014 * dropK }); }
       }
-      if (level > 0.05 && u5 > 0.64) { // the tray drains outside through its own pipe
+      if (u5 > 0.565 || ci !== 5) dryUp(); // the valve is closed: whatever is still in the air is gone at once, however fast the visitor scrolls
+      if (level > 0.05 && u5 > 0.565 && u5 < 0.8) { // the tray drains outside through its own pipe
         acc.tray += dt * 60 * level * rateK;
         while (acc.tray > 1) { acc.tray--; emit(W.trayOut.clone().add(V3(0.05, 0, 0)).add(lifted), V3(0.2, -0.2, 0), { life: 1.2, g: 7, floor: 0.06, size: 0.012 * dropK, spread: 0.05 }); }
       }
     }
 
-    /* green fix moments: the drain cleared, the geyser done */
-    const drainFix = ci === 2 ? smooth(0.5, 1, cleared) * (1 - smooth(0.8, 0.95, u2)) : 0;
-    M.flow.emissiveIntensity = 0.3 + 0.9 * drainFix; // the cleared run glows briefly
 
     /* camera */
     const s = shotFor(p);
@@ -647,12 +608,14 @@ function start() {
 
     // what still moves on its own: the frame loop keeps drawing only while something does
     const ptrMoving = Math.abs(pointerX - px) > 0.002 || Math.abs(pointerY - py) > 0.002;
+    liveAttic.matrix.copy(W.attic.matrixWorld); liveAttic.matrixWorldNeedsUpdate = true;
+    quiet = motion && !camMoving && !ptrMoving && now - t0 >= 2950;
     busy = motion && (now - t0 < 2950 || camMoving || ptrMoving || alive || spray > 0.02);
     // the shadow map is redrawn only when something that casts a shadow has moved
     const sig = [W.van.position.x, W.roof.position.y, W.cover.position.y, wallClip.constant, atticClip.constant,
       W.oldTank.position.x, W.oldTank.position.y, W.oldTank.rotation.x, W.newTank.position.x, W.newTank.position.y, W.newTank.rotation.x,
-      W.climber.position.y, +W.climber.visible, +W.kneeler.visible, +W.crewSettle.visible, +W.crewDrain.visible, +W.fittings.visible,
-      W.backfill.scale.y, W.vanity.position.y, W.toilet.position.y, W.shower.position.y, ci === 3 ? u : 0, +W.isoValve.visible, W.isoLever.rotation.x, W.valveLever.rotation.y]
+      W.climber.position.y, +W.climber.visible, +W.kneeler.visible, W.kneeler.position.x, +W.crewSettle.visible, +W.crewDrain.visible, +W.fittings.visible,
+      W.backfill.scale.y, +W.crewTrench.visible, +W.crewVan.visible, +W.isoValve.visible, W.isoLever.rotation.x, W.valveLever.rotation.y]
       .map((v) => Math.round(v * 500)).join();
     // while the camera is moving it is redrawn every few frames only (every 3rd, every 8th on the lowest tier); it catches up when the move settles
     frameNo++;
@@ -675,7 +638,7 @@ function start() {
     for (const c of cos) {
       const key = still && c.at === 'meter' ? 'coc' : c.at; // the still frame pins the COC card inside the house, clear of the trench
       const s = toScreen(W.anchors[key], inRoof.has(key));
-      const on = still || (c.ch === ci && u > (c.ch === 5 ? 0.06 : 0.26) && u < (c.ch === 5 ? 0.17 : 0.985));
+      const on = still; // in motion the parts are named by the tags below
       if (on !== c.on) { c.on = on; c.el.classList.toggle('on', on); }
       if (!on && !still) continue;
       place(c.dot, s);
@@ -705,17 +668,22 @@ function start() {
       }
       if (bi >= 0) {
         const bs = toScreen(W.anchors[BEATS[bi][3]], BEATS[bi][3] !== 'db');
+        bs.x = Math.min(bs.x, vw - 16); // a thing just past the edge of a phone still gets its dot
         place(beatEl, bs);
-        beatEl.classList.toggle('flip', bs.x + 18 + beatW > vw - 10); // keep the chip on screen
+        // keep the chip on screen: near the right edge it slides left, and lifts so it doesn't sit on its own dot
+        const over = Math.min(0, vw - 10 - (bs.x + 18 + beatW));
+        setT(beatT, over ? `translate(${over.toFixed(1)}px,-30px)` : 'none');
       }
     }
-    const tagsOn = still || (ci === 5 && u5 > 0.93) || (ci === 6 && u < 0.18);
-    panel.classList.toggle('tags-on', tagsOn && !still);
+    const partsOn = ci === 5 && u5 > 0.88, dayOn = !still && ci === 4 && u > 0.34;
+    panel.classList.toggle('tags-on', partsOn && !still);
+    panel.classList.toggle('day-on', dayOn);
     const placed = [];
     for (const t of tags) {
+      const tagsOn = t.day ? dayOn : still || partsOn;
       if (t.on !== tagsOn) { t.on = tagsOn; t.el.classList.toggle('on', tagsOn); }
       if (!tagsOn) continue;
-      const s = toScreen(W.anchors[t.at], true);
+      const s = toScreen(W.anchors[t.at], inRoof.has(t.at));
       place(t.el, s);
       // preferred side, unless the label would run off the screen
       if (!t.lw) t.lw = t.label.offsetWidth;
@@ -726,12 +694,18 @@ function start() {
       placed.push({ t, x: s.x, y: s.y, left });
     }
     if (vw < 480 && placed.length) { // numbered dots only: nudge them apart so each number stays readable
-      const pts = placed.map((q) => ({ q, x: q.x, y: q.y })).sort((a, b) => a.y - b.y);
+      // the fittings are small: their numbers stand off to the side on a short line instead of covering them
+      const off = { vacuum: [38, -30], tp: [-52, -20], pcv: [-52, 26], tray: [30, 48] };
+      const pts = placed.map((q) => { const o = off[q.t.at] || [0, 0]; return { q, ax: q.x, ay: q.y, x: q.x + o[0], y: q.y + o[1] }; }).sort((a, b) => a.y - b.y);
       for (let it = 0; it < 4; it++) for (let i = 1; i < pts.length; i++) for (let j = 0; j < i; j++) {
         const a = pts[j], b = pts[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
         if (d < 26) { const k = (26 - d) / 2, nx = d > 0.1 ? dx / d : (i % 2 ? 1 : -1), ny = d > 0.1 ? dy / d : 0; a.x -= nx * k; a.y -= ny * k; b.x += nx * k; b.y += ny * k; }
       }
-      for (const p of pts) place(p.q.t.el, { x: p.x, y: p.y, vis: true });
+      for (const p of pts) {
+        place(p.q.t.el, { x: p.x, y: p.y, vis: true });
+        const dx = p.ax - p.x, dy = p.ay - p.y, st = p.q.t.el.style;
+        st.setProperty('--ln', `${Math.round(Math.hypot(dx, dy))}px`); st.setProperty('--an', `${Math.atan2(dy, dx).toFixed(2)}rad`);
+      }
     }
     for (const left of [true, false]) {
       const grp = placed.filter((q) => q.left === left).sort((a, b) => a.y - b.y);
@@ -768,7 +742,46 @@ function start() {
   const draw = () => {
     renderer.clear();
     renderer.render(scene, camera);
+    renderer.render(live, camera);
     if (motion) renderer.render(fadeScene, camera);
+  };
+  /* The hold: with the camera at rest and water in the air, the house is drawn once into a texture (colour and depth,
+     with real anti-aliasing) and every frame after that is that picture plus the drops. The burst is then both sharper
+     and far cheaper than redrawing the house 60 times a second. */
+  let plate = null, plateFresh = false;
+  const plateMat = new THREE.ShaderMaterial({
+    uniforms: { c: { value: null }, d: { value: null } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D c; uniform highp sampler2D d; varying vec2 vUv; void main() { gl_FragColor = texture2D(c, vUv); gl_FragDepth = texture2D(d, vUv).r; }',
+    blending: THREE.NoBlending, depthFunc: THREE.AlwaysDepth, toneMapped: false,
+  });
+  const plateQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), plateMat);
+  plateQuad.frustumCulled = false;
+  const plateScene = new THREE.Scene();
+  plateScene.add(plateQuad);
+  const holdDpr = Math.min(2, dev < 1.5 ? dev * 1.25 : dev);
+  const hold = () => {
+    if (!plateFresh) {
+      setRes(holdDpr);
+      const w = canvas.width, h = canvas.height;
+      if (!plate || plate.width !== w || plate.height !== h) {
+        plate?.dispose();
+        plate = new THREE.WebGLRenderTarget(w, h, { samples: 4, depthTexture: new THREE.DepthTexture(w, h), colorSpace: THREE.SRGBColorSpace, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+        // finished screen colours are stored as they are, so the plate matches a directly drawn frame exactly
+        plate.isXRRenderTarget = true;
+        plate.texture.internalFormat = 'RGBA8';
+        plateMat.uniforms.c.value = plate.texture; plateMat.uniforms.d.value = plate.depthTexture;
+      }
+      renderer.setRenderTarget(plate);
+      renderer.clear();
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      plateFresh = true;
+    }
+    renderer.clear();
+    renderer.render(plateScene, camera);
+    renderer.render(live, camera);
+    renderer.render(fadeScene, camera);
   };
   const setRes = (v) => { v = Math.round(v * 100) / 100; if (v === curDpr) return; curDpr = v; renderer.setPixelRatio(v); };
   // once nothing has moved for a moment, the resting frame is drawn again at full sharpness
@@ -796,6 +809,7 @@ function start() {
   /* ---------- loop: renders on demand, only while the intro is on screen ----------
      A frame is drawn when the scroll moved, or while the camera is still easing, the bakkie is arriving,
      water is in the air or the pointer parallax is settling. A resting intro does no GPU work. */
+  let calm = 0; // frames in a row with nothing but water moving
   let running = false, last = 0, visible = true, raf = 0, lastP = -1, drewLast = false, lastDraw = 0;
   const frame = (t) => {
     raf = 0;
@@ -804,12 +818,15 @@ function start() {
     last = t;
     const p = progress();
     if (p !== lastP || busy || needDraw) {
+      const same = p === lastP && !needDraw;
       lastP = p; needDraw = false;
-      if (motion) setRes(moveDpr());
       apply(p, dt, t);
-      draw();
+      calm = same && quiet ? calm + 1 : 0;
+      const holding = calm > 6;
+      if (holding) hold();
+      else { plateFresh = false; if (motion) setRes(moveDpr()); draw(); }
       clearTimeout(settleTimer); settleTimer = setTimeout(settle, 180);
-      if (drewLast && t - t0 > 1500) track(t - lastDraw); // consecutive drawn frames only, after the shaders have warmed up
+      if (drewLast && !holding && t - t0 > 1500) track(t - lastDraw); // consecutive drawn frames only, after the shaders have warmed up
       drewLast = true; lastDraw = t;
     } else drewLast = false;
     if (busy) raf = requestAnimationFrame(frame);
@@ -875,5 +892,5 @@ function start() {
 }
 
 if (canvas && intro) {
-  try { start(); } catch (err) { console.warn('3D scene unavailable, showing the still', err); }
+  try { start(); } catch (err) { intro.classList.remove('is-tall'); console.warn('3D scene unavailable, showing the still', err); }
 }

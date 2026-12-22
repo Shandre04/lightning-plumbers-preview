@@ -192,20 +192,23 @@ export const roofTex = () => canvasTex(256, 256, (g, w, h) => {
 /** The bakkie livery. Top half: the canopy strip (4:1). Bottom-left square: the door logo. */
 export const liveryTex = () => canvasTex(1024, 512, (g, w, h) => {
   g.fillStyle = '#f3f4f2'; g.fillRect(0, 0, w, h);
-  const green = '#2BA84A';
-  const hex = (hx, hy, R, lw) => {
-    g.strokeStyle = green; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round';
-    g.beginPath();
-    for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; const x = hx + Math.cos(a) * R, y = hy + Math.sin(a) * R; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); }
-    g.closePath(); g.stroke();
-    const k = R / 74; g.fillStyle = green;
-    g.beginPath(); g.moveTo(hx + 12 * k, hy - 50 * k); g.lineTo(hx - 30 * k, hy + 12 * k); g.lineTo(hx - 2 * k, hy + 12 * k); g.lineTo(hx - 12 * k, hy + 52 * k); g.lineTo(hx + 32 * k, hy - 10 * k); g.lineTo(hx + 4 * k, hy - 10 * k); g.closePath(); g.fill();
+  const green = '#2BA84A', deep = '#0F4F27';
+  // their own mark, traced from the door of the van in images/van-1000.webp: a split hexagon with a tap in it
+  const hex = (hx, hy, R) => {
+    g.save(); g.translate(hx, hy); g.scale(R / 22, R / 22); g.translate(-24.4, -26);
+    g.fillStyle = green; g.fill(new Path2D('M4.6 15.8 23.7 4l2.5 1.4L16.5 23.5l3.7-12.9L8.2 17v18.8l7.5 3.8-1.3 3.6-9.2-4.9z'));
+    g.fillStyle = deep; g.fill(new Path2D('M32.6 9l11 5.8.6 22.4-18 10.6-5.4-1.2L33 28.8l-5.8 14.5 13.2-7.8L40 17l-8-4.2z'));
+    g.strokeStyle = green; g.lineWidth = 3.7; g.stroke(new Path2D('M33.6 24.7H21.5Q16.2 24.7 16.2 33'));
+    g.strokeStyle = deep; g.lineCap = 'round'; g.lineWidth = 1.8; g.stroke(new Path2D('M35.7 22v5.4M13.7 35.3h5.4'));
+    g.lineWidth = 1.1; g.stroke(new Path2D('M22.5 18.4h7M26 18.4v3.4'));
+    g.beginPath(); g.arc(22.5, 18.4, 1.4, 0, 7); g.arc(29.6, 18.4, 1.4, 0, 7); g.arc(26.2, 27.4, 1.8, 0, Math.PI); g.fill();
+    g.restore();
   };
-  hex(120, 128, 78, 14);
+  hex(120, 128, 84);
   g.fillStyle = '#2f3532'; g.font = '700 76px Figtree, system-ui, sans-serif'; g.fillText('LIGHTNING', 236, 112);
   g.font = '500 76px Figtree, system-ui, sans-serif'; g.fillText('PLUMBERS', 636, 112);
   g.fillStyle = green; g.font = '700 72px Figtree, system-ui, sans-serif'; g.fillText('072 571 6179', 236, 212);
-  hex(128, 352, 64, 12);
+  hex(128, 344, 84);
   g.fillStyle = '#2f3532'; g.font = '700 34px Figtree, system-ui, sans-serif'; g.textAlign = 'center';
   g.fillText('LIGHTNING', 128, 466);
 }, { repeat: false });
