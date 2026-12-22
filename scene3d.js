@@ -6,11 +6,7 @@
 // If WebGL is missing or anything fails, the still of the house (.intro-poster) stays as the fallback.
 import * as THREE from 'three';
 import { RoomEnvironment } from './assets/vendor/RoomEnvironment.js';
-import { EffectComposer } from './assets/vendor/EffectComposer.js';
-import { RenderPass } from './assets/vendor/RenderPass.js';
-import { UnrealBloomPass } from './assets/vendor/UnrealBloomPass.js';
-import { OutputPass } from './assets/vendor/OutputPass.js';
-import { V3, clamp01, smooth, lin, easeOut, easeInOut, lerp, hatchTex, roofTex, liveryTex, blobTex, skyTex, dashTex, withPoche, setPocheLinear } from './scene-kit.js';
+import { V3, clamp01, smooth, lin, easeOut, easeInOut, lerp, hatchTex, roofTex, liveryTex, blobTex, dashTex, withPoche, setPocheLinear } from './scene-kit.js';
 import { buildWorld, L } from './scene-build.js';
 
 const intro = document.querySelector('.intro');
@@ -64,28 +60,42 @@ const BEATS = [
 ];
 
 function start() {
+  // Quality tier. Machines with 8 GB or less, or four cores or fewer, start on the light tier;
+  // a slow frame average later steps any machine down further (never back up).
+  // Resolution follows motion: frames drawn while the scroll or the camera is moving use a lighter
+  // pixel ratio, and once everything rests one sharp frame is drawn, supersampled on 1x screens
+  // (that is the anti-aliasing: the context itself has none, which keeps moving frames cheap).
+  const phoneish = matchMedia('(max-width: 767px)').matches;
+  const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 4;
+  const low = mem <= 8 || cores <= 4;
+  const dev = window.devicePixelRatio || 1;
+  const dpr = Math.min(dev, low ? 1.25 : 1.5);
+  const sharpDpr = Math.min(2, dev < 1.5 ? dev * 2 : dev);
+  let moveK = phoneish ? 0.8 : low ? 0.6 : 0.85; // phone GPUs cope better with fill than thin laptop chips; slow ones still step down
+  const moveDpr = () => Math.max(0.5, dpr * moveK);
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // a transparent canvas: the page's own paper and dot grid show through around the model
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
   } catch (err) { return; }
-  const phoneish = matchMedia('(max-width: 767px)').matches;
-  const dpr = Math.min(window.devicePixelRatio || 1, phoneish ? 1.5 : 1.75);
-  renderer.setPixelRatio(dpr);
+  renderer.setClearColor(0x000000, 0);
+  renderer.autoClear = false; // draw() clears once, then lays the fade over the model
+  let curDpr = sharpDpr;
+  renderer.setPixelRatio(curDpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.NeutralToneMapping; // keeps the authored colours close to the page's palette
+  renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // redrawn only when something that casts a shadow moves
   renderer.localClippingEnabled = true;
-  // bloom only where it's affordable: skip it on small, low-core phones
-  const useBloom = motion && !(phoneish && (navigator.hardwareConcurrency || 4) <= 4);
-  setPocheLinear(useBloom);
+  setPocheLinear(false);
 
   const scene = new THREE.Scene();
-  scene.background = skyTex();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.28;
+  pmrem.dispose();
+  scene.environmentIntensity = 0.55;
   const camera = new THREE.PerspectiveCamera(20, 1, 1, 260);
 
   /* ---------- clipping: walls cut down in the cut-away ---------- */
@@ -103,16 +113,22 @@ function start() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   const hdr = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
-  const std = (o) => new THREE.MeshStandardMaterial(o);
-  const glowMat = (hex, k) => new THREE.MeshBasicMaterial({ color: hdr(hex, k), map: tex.dash, transparent: true, depthTest: false, depthWrite: false, toneMapped: true });
+  // Matte surfaces use Lambert shading: it suits the calm, model-like look and costs far less per pixel than
+  // physically based shading on integrated graphics. Only the shiny parts (chrome, the new geyser, water) stay PBR.
+  const std = (o) => {
+    if ((o.metalness ?? 0) >= 0.5 || (o.roughness ?? 1) < 0.15) return new THREE.MeshStandardMaterial(o);
+    const { roughness, metalness, ...rest } = o;
+    return new THREE.MeshLambertMaterial(rest);
+  };
+  const glowMat = (hex, k) => new THREE.MeshBasicMaterial({ color: hdr(hex, k), map: tex.dash, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
   const M = {
     matte: std({ vertexColors: true, roughness: 0.88 }),
     satin: std({ vertexColors: true, roughness: 0.42 }),
     metal: std({ vertexColors: true, roughness: 0.32, metalness: 0.95 }),
     chrome: std({ vertexColors: true, roughness: 0.14, metalness: 1 }),
     soil: std({ vertexColors: true, roughness: 0.96, map: tex.hatch }),
-    wall: withPoche(std({ vertexColors: true, roughness: 0.88, clippingPlanes: [wallClip], clipShadows: true }), '#3d3834'),
-    glass: std({ vertexColors: true, roughness: 0.2, emissive: '#ffc77a', emissiveIntensity: 0, clippingPlanes: [wallClip] }),
+    wall: withPoche(std({ vertexColors: true, roughness: 0.9, clippingPlanes: [wallClip], clipShadows: true }), '#55504a'),
+    glass: std({ vertexColors: true, roughness: 0.3, emissive: '#ffcf8f', emissiveIntensity: 0, clippingPlanes: [wallClip] }),
     clear: std({ vertexColors: true, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.16, depthWrite: false }),
     roof: std({ map: tex.roof, roughness: 0.72, side: THREE.DoubleSide }),
     roofTrim: std({ vertexColors: true, roughness: 0.6 }),
@@ -125,85 +141,70 @@ function start() {
     blockage: std({ color: '#3a2918', roughness: 0.92, flatShading: true }),
     spoil: std({ color: '#7a6049', roughness: 0.96, flatShading: true }),
     flow: std({ color: '#7fb6d6', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.8, emissive: '#3b86b8', emissiveIntensity: 0.3 }),
-    jet: new THREE.MeshBasicMaterial({ color: hdr('#e6f6ff', 2) }),
+    jet: new THREE.MeshBasicMaterial({ color: '#d9eefb' }),
     tile: std({ roughness: 0.3 }),
     // the network glows through the walls (x-ray) with dashes flowing along it
-    coldGlow: glowMat('#4aa0ff', 3),
-    hotGlow: glowMat('#ff8a3d', 3),
-    wasteGlow: glowMat('#b9c3c9', 1.5),
-    pool: new THREE.MeshBasicMaterial({ map: tex.blob, color: '#ffb866', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+    coldGlow: glowMat('#2f86e0', 1),
+    hotGlow: glowMat('#e8692a', 1),
+    wasteGlow: glowMat('#8d989e', 1),
+    pool: new THREE.MeshBasicMaterial({ map: tex.blob, color: '#ffc27a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
     tankOld: std({ color: '#9c9f9a', roughness: 0.62, metalness: 0.55 }),
     tankNew: std({ color: '#d4dade', roughness: 0.22, metalness: 0.9 }),
     lever: std({ color: '#3a3f42', roughness: 0.4, emissive: '#2BA84A', emissiveIntensity: 0 }),
     water: std({ color: '#86b9d6', roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.85 }),
-    // water stays below the bloom threshold and blends normally, so it reads as water, not sparks
-    drop: new THREE.MeshBasicMaterial({ color: '#8cc4ec', transparent: true, opacity: 0.85, depthWrite: false }),
-    splash: new THREE.MeshBasicMaterial({ color: '#d8ecfa', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
-    atticCut: withPoche(std({ vertexColors: true, roughness: 0.9, clippingPlanes: [atticClip], clipShadows: true }), '#3d3834'),
-    batt: withPoche(std({ color: '#d6c598', roughness: 1, clippingPlanes: [atticClip], clipShadows: true }), '#4a4038'),
+    // water: a clear mid blue that reads against both the pale insulation and the page
+    drop: new THREE.MeshBasicMaterial({ color: '#5aa2d6', transparent: true, opacity: 0.9, depthWrite: false }),
+    splash: new THREE.MeshBasicMaterial({ color: '#8fc3e6', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
+    atticCut: withPoche(std({ vertexColors: true, roughness: 0.9, clippingPlanes: [atticClip], clipShadows: true }), '#55504a'),
+    batt: withPoche(std({ color: '#d9cba2', roughness: 1, clippingPlanes: [atticClip], clipShadows: true }), '#6a6052'),
     headlamp: new THREE.MeshBasicMaterial({ color: '#a29d93' }),
-    headPool: new THREE.MeshBasicMaterial({ map: tex.blob, color: '#ffe2b0', transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false }),
-    blob: new THREE.MeshBasicMaterial({ map: tex.blob, transparent: true, opacity: 0.55, depthWrite: false, color: '#000' }),
-    blobSoft: new THREE.MeshBasicMaterial({ map: tex.blob, transparent: true, opacity: 0.7, depthWrite: false, color: '#000' }),
-    stain: new THREE.MeshBasicMaterial({ map: stainTex, transparent: true, opacity: 0.8, depthWrite: false, color: '#21190c', clippingPlanes: [atticClip], polygonOffset: true, polygonOffsetFactor: -4 }),
+    headPool: new THREE.MeshBasicMaterial({ map: tex.blob, color: '#ffe2b0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+    blob: new THREE.MeshBasicMaterial({ map: tex.blob, transparent: true, opacity: 0.42, depthWrite: false, color: '#1d2420' }),
+    // the model's shadow on the page below it, like an architect's model on a white table
+    blobSoft: new THREE.MeshBasicMaterial({ map: tex.blob, transparent: true, opacity: 0.26, depthWrite: false, color: '#26302a' }),
+    stain: new THREE.MeshBasicMaterial({ map: stainTex, transparent: true, opacity: 0.8, depthWrite: false, color: '#5a4630', clippingPlanes: [atticClip], polygonOffset: true, polygonOffsetFactor: -4 }),
     puddle: std({ color: '#3d5a6e', roughness: 0.04, metalness: 0.4, transparent: true, opacity: 0.75 }),
-    lamp: new THREE.MeshBasicMaterial({ color: hdr('#fff1d6', 1.6) }),
-    tail: new THREE.MeshBasicMaterial({ color: hdr('#c0392b', 1.6) }),
+    lamp: new THREE.MeshBasicMaterial({ color: '#fff4e0' }),
+    tail: new THREE.MeshBasicMaterial({ color: '#c0392b' }),
     decal: std({ map: tex.livery, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }),
     hose: std({ color: '#1f2124', roughness: 0.5 }),
-    mark: new THREE.MeshBasicMaterial({ color: hdr('#2BA84A', 2.2), transparent: true, depthTest: false, depthWrite: false }),
+    mark: new THREE.MeshBasicMaterial({ color: '#2BA84A', transparent: true, depthTest: false, depthWrite: false, toneMapped: false }),
   };
 
   const W = buildWorld(M, tex);
   scene.add(W.root);
 
-  /* ---------- light: a cool night with warm windows ---------- */
-  const hemi = new THREE.HemisphereLight('#8ea5c7', '#2c2622', 0.55);
+  /* ---------- light: a soft studio daylight on the page, warm windows as a small accent ---------- */
+  // Six lights in all (each one costs in every shaded pixel); none is ever toggled, only dimmed, so no shader rebuilds.
+  const hemi = new THREE.HemisphereLight('#ffffff', '#d6cfc2', 1.7);
   scene.add(hemi);
-  const moon = new THREE.DirectionalLight('#b9cae6', 1.5);
-  moon.position.set(-16, 17, 15);
-  moon.castShadow = true;
-  moon.shadow.mapSize.set(2048, 2048);
-  Object.assign(moon.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 2, far: 60 });
-  moon.shadow.bias = -0.0005;
-  moon.shadow.normalBias = 0.02;
-  moon.shadow.radius = 3;
-  scene.add(moon, moon.target);
-  const rim = new THREE.DirectionalLight('#7f9fd0', 1.0);
-  rim.position.set(14, 9, -14);
-  scene.add(rim);
-  const rooms = W.roomLights.slice(0, 3).map((p) => { const l = new THREE.PointLight('#ffc98a', 0, 7, 1.6); l.position.copy(p); scene.add(l); return l; });
-  // street light: a real luminaire, a downward cone and a soft visible beam
+  const HEMI_DAY = new THREE.Color('#ffffff'), HEMI_NIGHT = new THREE.Color('#d3dcea');
+  const key = new THREE.DirectionalLight('#fff4e6', 2.1);
+  key.position.set(-14, 20, 13);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 2, far: 60 });
+  key.shadow.bias = -0.0006;
+  key.shadow.normalBias = 0.03;
+  scene.add(key, key.target);
+  const fillLight = new THREE.DirectionalLight('#e4ecf5', 0.55);
+  fillLight.position.set(14, 8, -12);
+  scene.add(fillLight);
+  // the street light stays as a prop: its lens glows a little, no beam in daylight
   const lampPos = W.streetLamp;
-  const street = new THREE.SpotLight('#ffd39a', 30, 9, 0.75, 0.6, 1.4);
-  street.position.copy(lampPos);
-  street.target.position.set(lampPos.x, 0, lampPos.z - 0.6);
-  scene.add(street, street.target);
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.24), M.roofTrim);
-  head.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Array(head.geometry.attributes.position.count * 3).fill(0.12), 3));
+  head.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Array(head.geometry.attributes.position.count * 3).fill(0.3), 3));
   head.position.copy(lampPos).add(V3(0, 0.05, 0));
   const lens = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.015, 0.16), M.lamp);
   lens.position.copy(lampPos).add(V3(0, 0.005, 0));
-  const beamMat = new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-  const beam = new THREE.Mesh(new THREE.ConeGeometry(1.5, lampPos.y, 24, 1, true), beamMat);
-  beam.position.set(lampPos.x, lampPos.y / 2, lampPos.z - 0.2);
-  scene.add(head, lens, beam);
-  const glow = new THREE.PointLight('#2BA84A', 0, 3, 1.5);
-  scene.add(glow);
-  // geyser chapter lights: cool light on the burst, the head torch, the warm work light after the fix
-  const coolBurst = new THREE.PointLight('#6f93c8', 0, 3, 1.6);
-  W.attic.add(coolBurst);
-  coolBurst.position.copy(W.burstPoint).add(V3(0.3, 0.5, 0.4));
-  const work = new THREE.PointLight('#ffc890', 0, 5, 1.3);
-  work.position.copy(W.workLight);
-  W.attic.add(work);
-  const torch = new THREE.SpotLight('#eaf3ff', 0, 5, 0.45, 0.5, 1.2);
-  torch.position.set(0, 1.71, 0.14);
-  torch.target.position.set(0, 1.0, 1.6);
-  W.climber.add(torch, torch.target);
+  scene.add(head, lens);
+  // No point or spot lights: each one would be paid for in every shaded pixel. The green "fixed" moments and the
+  // warm light after the swap are carried by emissive accents and a warmer sky light instead.
+  const HEMI_WARM = new THREE.Color('#ffe6c4');
 
   /* ---------- water: one particle pool for the jet, the burst, the drips and the tray drain ---------- */
-  const N = 1400;
+  const N = low ? 300 : 600; // pool size; emission rates scale with it so the jets keep their length
+  let rateK = low ? 0.3 : 0.5; // the burst alone keeps about N/1.1 drops in the air at this rate
   const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), M.drop, N);
   drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   drops.frustumCulled = false;
@@ -214,11 +215,14 @@ function start() {
   let cursor = 0;
   const emit = (pos, vel, { life = 0.8, g = 6, floor = -9, size = 0.01, spread = 0 } = {}) => {
     const q = P[cursor++ % N];
+    alive = true;
     q.life = life; q.p.copy(pos); q.v.copy(vel);
     if (spread) q.v.add(V3((Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread));
     q.g = g; q.floor = floor; q.size = size;
   };
+  let alive = true; // any drop in flight (the frame loop keeps drawing while there are)
   const stepDrops = (dt) => {
+    if (!alive) return;
     let any = false;
     for (let i = 0; i < N; i++) {
       const q = P[i];
@@ -237,10 +241,11 @@ function start() {
       drops.setMatrixAt(i, tmpM);
     }
     drops.visible = any;
+    alive = any;
     drops.instanceMatrix.needsUpdate = true;
   };
   const acc = { jet: 0, burst: 0, tray: 0, debris: 0, drip: 0 };
-  const dropK = phoneish ? 1.4 : 1; // bigger drops on small screens so the jets still read
+  let dropK = (phoneish ? 1.4 : 1) * (low ? 1.45 : 1.25); // bigger drops on small screens and smaller pools, so the jets still read
   const JETS = [V3(1.9, 1.75, 0.35), V3(0.85, 2.3, -0.55), V3(2.3, 0.7, -0.85)]; // aimed away from the cut, so they land on the insulation
   // move a tank between its cradle (t = 0) and down through the roof hatch (t = 1)
   const hatchMove = (tank, t) => {
@@ -296,21 +301,13 @@ function start() {
   const measureCards = () => cos.forEach((c) => { c.w = c.card.offsetWidth; c.h = c.card.offsetHeight; });
 
   /* ---------- sizing ---------- */
+  let isReady = false, needDraw = true; // shaders built; nothing is drawn before that
   let aspect = 1, vw = 1, vh = 1, stickTop = 0, inset = { top: 0, bottom: 0, left: 0, right: 0 };
-  let composer = null, bloom = null;
-  if (useBloom) {
-    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
-    composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.45, 0.9);
-    composer.addPass(bloom);
-    composer.addPass(new OutputPass());
-  }
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     vw = w; vh = h;
     renderer.setSize(w, h, false);
-    if (composer) { composer.setPixelRatio(dpr); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); }
     const pb = panel.getBoundingClientRect();
     const cb = copyEl.getBoundingClientRect();
     const copyBeside = cb.left - pb.left > pb.width * 0.4; // landscape phones: the copy sits in a column on the right
@@ -334,7 +331,12 @@ function start() {
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     stickTop = parseFloat(getComputedStyle(stick).top) || 0;
-    if (!running) render(true);
+    measureIntro();
+    for (const t of tags) t.lw = 0; // label widths are measured again on the next placement
+    setFade();
+    if (!isReady) return;
+    needDraw = true; // a resize clears the canvas, so the next frame must draw even if nothing moved
+    if (!running) render(true); else wake();
   };
   const portraitPhone = () => vw < 768 && aspect < 1;
   // fit: how far back the camera stands so a shot's radius fills the free area
@@ -347,11 +349,12 @@ function start() {
   };
 
   /* ---------- progress, measured the same way main.js measures it ---------- */
+  // progress comes from the scroll position and sizes cached on resize, so a frame never forces a layout
+  let introTop = 0, introRun = 0;
+  const measureIntro = () => { introTop = intro.getBoundingClientRect().top + window.scrollY; introRun = intro.offsetHeight - stick.offsetHeight; };
   const progress = () => {
     if (!motion) return 1;
-    const r = intro.getBoundingClientRect();
-    const run = intro.offsetHeight - stick.offsetHeight;
-    return run > 0 ? clamp01((stickTop - r.top) / run) : 1;
+    return introRun > 0 ? clamp01((window.scrollY + stickTop - introTop) / introRun) : 1;
   };
 
   /* ---------- pointer parallax on desktop ---------- */
@@ -361,8 +364,9 @@ function start() {
       const b = panel.getBoundingClientRect();
       pointerX = ((e.clientX - b.left) / b.width - 0.5) * 2;
       pointerY = ((e.clientY - b.top) / b.height - 0.5) * 2;
+      wake();
     });
-    panel.addEventListener('pointerleave', () => { pointerX = pointerY = 0; });
+    panel.addEventListener('pointerleave', () => { pointerX = pointerY = 0; wake(); });
   }
 
   /* ---------- camera rig: eased moves between key shots, damped against scroll jitter ---------- */
@@ -390,26 +394,27 @@ function start() {
 
   /* ---------- the story, as a pure function of scroll progress ---------- */
   const FL = L.floor;
-  let beatIdx = -2;
+  let beatIdx = -2, beatW = 0, busy = true, shadowSig = '', shadowCh = -1, frameNo = 0, shadowFrame = 0;
   const apply = (p, dt, now) => {
     const still = !motion;
     const { i: ci, u } = chapterAt(p);
     intro.dataset.scene = still ? 'still' : String(ci);
     const uc = (ch) => (still ? 1 : lin(CH[ch], CH[ch + 1], p)); // local progress of any chapter
 
-    /* light: night throughout; the house lights come on as the bakkie arrives, dim while the pipes glow */
-    const dim = still ? 0 : 0.75 * smooth(at(4, 0), at(4, 0.1), p) * (1 - smooth(at(4, 0.92), at(5, 0.08), p));
+    /* light: soft daylight; the model dims a little while the pipes glow (04), and goes cool and dim for the night burst (05).
+       Only the model dims: the page around it stays as it is. */
+    const dim = still ? 0 : 0.5 * smooth(at(4, 0), at(4, 0.1), p) * (1 - smooth(at(4, 0.92), at(5, 0.08), p));
+    const u5n = ci === 5 ? u : 0;
+    const night = still ? 0 : smooth(0.12, 0.22, u5n) * (1 - smooth(0.84, 0.92, u5n));
     const lights = motion ? smooth(0.15, 0.45, (now - t0) / 2600) : 1;
-    moon.intensity = 1.5 * (1 - 0.6 * dim);
-    hemi.intensity = 0.55 * (1 - 0.5 * dim);
-    rim.intensity = 1.0 * (1 - 0.4 * dim);
-    scene.environmentIntensity = 0.28 * (1 - 0.5 * dim);
+    key.intensity = 2.0 * (1 - 0.4 * dim) * (1 - 0.4 * night);
+    hemi.intensity = 1.7 * (1 - 0.3 * dim) * (1 - 0.22 * night);
+    hemi.color.copy(HEMI_DAY).lerp(HEMI_NIGHT, night);
+    fillLight.intensity = 0.55 * (1 - 0.3 * dim);
+    scene.environmentIntensity = 0.55 * (1 - 0.4 * dim) * (1 - 0.35 * night);
     const cutCalm = still ? 0 : smooth(at(3, 0), at(3, 0.2), p) * (1 - smooth(at(6, 0), at(6, 0.3), p));
-    M.glass.emissiveIntensity = 2.4 * lights * (1 - 0.5 * dim) * (1 - 0.6 * cutCalm);
-    rooms.forEach((l) => { l.intensity = 5 * lights * (1 - 0.7 * dim); });
-    M.pool.opacity = 0.5 * lights * (1 - dim);
-    street.intensity = 30 * (1 - 0.5 * dim);
-    beamMat.opacity = 0.07 * (1 - dim);
+    M.glass.emissiveIntensity = lights * (0.35 + 0.9 * night + 0.3 * dim) * (1 - 0.5 * cutCalm);
+    M.pool.opacity = 0.16 * lights * (0.4 + night) * (1 - dim);
 
     /* van */
     W.van.position.x = lerp(-7.6, 2.8, arrival(now));
@@ -455,9 +460,9 @@ function start() {
       W.flow.position.z = z0 + len / 2;
     }
     if (jetting && down >= 1 && dt > 0) {
-      acc.jet += dt * 260;
-      while (acc.jet > 1) { acc.jet--; emit(W.nozzle.position, V3((Math.random() - 0.5) * 0.5, Math.random() * 0.6, -1.4 - Math.random()), { life: 0.22, g: 3, floor: R.y - 0.1, size: 0.008, spread: 0.4 }); }
-      if (cleared > 0 && cleared < 1) { acc.debris += dt * 80; while (acc.debris > 1) { acc.debris--; emit(V3(R.x, R.y, 4.1), V3((Math.random() - 0.5) * 0.4, Math.random() * 0.5, 0.6 + Math.random()), { life: 0.5, g: 2, floor: R.y - 0.1, size: 0.016 }); } }
+      acc.jet += dt * 260 * rateK;
+      while (acc.jet > 1) { acc.jet--; emit(W.nozzle.position, V3((Math.random() - 0.5) * 0.5, Math.random() * 0.6, -1.4 - Math.random()), { life: 0.22, g: 3, floor: R.y - 0.1, size: 0.008 * dropK, spread: 0.4 }); }
+      if (cleared > 0 && cleared < 1) { acc.debris += dt * 80 * rateK; while (acc.debris > 1) { acc.debris--; emit(V3(R.x, R.y, 4.1), V3((Math.random() - 0.5) * 0.4, Math.random() * 0.5, 0.6 + Math.random()), { life: 0.5, g: 2, floor: R.y - 0.1, size: 0.016 * dropK }); } }
     }
 
     /* 03 renovation: the roof floats up in two layers, the walls cut down, the bathroom goes in */
@@ -515,7 +520,7 @@ function start() {
       m.visible = grow > 0 && glowAmt > 0.02;
       m.material.opacity = glowAmt * (k === 'waste' ? 0.8 : 1);
     }
-    if (dt > 0) tex.dash.offset.x -= dt * 0.9;
+    tex.dash.offset.x = -p * 40; // the dashes flow as you scroll, and rest when you stop
     const atticGlow = grow > 0.55 && glowAmt > 0.02;
     W.netAttic.forEach((m) => { m.visible = atticGlow; });
     W.netRisers.visible = atticGlow && lift > 0.02;
@@ -545,7 +550,7 @@ function start() {
     const stain = still ? 0 : smooth(0.2, 0.42, u5) * (1 - smooth(0.92, 1, u5) * 0.6);
     W.stain.visible = stain > 0.01;
     W.stain.scale.set(0.6 + 2.0 * stain, 0.6 + 2.4 * stain, 1);
-    M.stain.opacity = 0.68 * Math.min(1, stain * 2.5);
+    M.stain.opacity = 0.5 * Math.min(1, stain * 2.5);
     // the section cut through the roof space, so the lit rooms show below the geyser
     const cutA = still ? 0 : smooth(at(4, 0.94), at(5, 0.1), p) * (1 - smooth(at(5, 0.99), at(6, 0.1), p));
     atticClip.constant = cutA > 0.001 ? lerp(L.house.z1 + 0.4, L.atticCut, cutA) : 50;
@@ -564,16 +569,9 @@ function start() {
     W.climber.visible = ci === 5 && climb > 0.001 && !kneeling;
     W.climber.position.y = lerp(W.climberY[0], W.climberY[1], climb);
     W.kneeler.visible = kneeling;
-    const holder = kneeling ? W.kneeler : W.climber;
-    if (torch.parent !== holder) {
-      holder.add(torch, torch.target);
-      if (kneeling) { torch.position.set(0, 1.33, 0.14); torch.target.position.set(0, 0.55, 1.1); }
-      else { torch.position.set(0, 1.71, 0.14); torch.target.position.set(0, 1.0, 1.6); }
-    }
-    torch.intensity = ci === 5 ? 9 * climb * (1 - smooth(0.9, 0.97, u5)) : 0;
-    work.intensity = ci === 5 || ci === 6 ? 1.75 * smooth(0.86, 0.92, u5) * (1 - settle) : 0;
-    coolBurst.intensity = 0.6 * spray;
-    mist.material.opacity = 0.2 * spray * (0.85 + 0.15 * Math.sin(now * 0.004));
+    const warm = ci === 5 || ci === 6 ? smooth(0.86, 0.92, u5) * (1 - settle) : 0; // the work light after the swap
+    if (warm > 0) hemi.color.lerp(HEMI_WARM, 0.5 * warm);
+    mist.material.opacity = 0.14 * spray * (0.85 + 0.15 * Math.sin(now * 0.004));
     mist.scale.setScalar(0.8 + 0.4 * spray);
     splashes.forEach((m, k) => {
       const ph = (now * 0.0011 + k / 3) % 1;
@@ -587,7 +585,7 @@ function start() {
         const bp = W.burstPoint.clone().add(lifted);
         const floor = W.trayY + lifted.y;
         // three coherent jets arcing out of the split seam, with a little flutter, plus a sheet falling into the tray
-        acc.burst += dt * 1100 * spray;
+        acc.burst += dt * 1100 * spray * rateK;
         while (acc.burst > 1) {
           acc.burst--;
           const k = Math.floor(Math.random() * 4);
@@ -601,26 +599,26 @@ function start() {
         }
       }
       if (stain > 0.25 && u5 < 0.7) { // drips through the ceiling into the room below
-        acc.drip += dt * 14 * stain;
-        while (acc.drip > 1) { acc.drip--; emit(W.dripFrom.clone().add(lifted).add(V3((Math.random() - 0.5) * 0.3, 0, (Math.random() - 0.5) * 0.3)), V3(0, -0.5, 0), { life: 2.5, g: 9, floor: FL + 0.02, size: 0.014 }); }
+        acc.drip += dt * 14 * stain * Math.max(0.5, rateK);
+        while (acc.drip > 1) { acc.drip--; emit(W.dripFrom.clone().add(lifted).add(V3((Math.random() - 0.5) * 0.3, 0, (Math.random() - 0.5) * 0.3)), V3(0, -0.5, 0), { life: 2.5, g: 9, floor: FL + 0.02, size: 0.014 * dropK }); }
       }
       if (level > 0.05 && u5 > 0.64) { // the tray drains outside through its own pipe
-        acc.tray += dt * 60 * level;
-        while (acc.tray > 1) { acc.tray--; emit(W.trayOut.clone().add(V3(0.05, 0, 0)).add(lifted), V3(0.2, -0.2, 0), { life: 1.2, g: 7, floor: 0.06, size: 0.012, spread: 0.05 }); }
+        acc.tray += dt * 60 * level * rateK;
+        while (acc.tray > 1) { acc.tray--; emit(W.trayOut.clone().add(V3(0.05, 0, 0)).add(lifted), V3(0.2, -0.2, 0), { life: 1.2, g: 7, floor: 0.06, size: 0.012 * dropK, spread: 0.05 }); }
       }
     }
 
     /* green fix moments: the drain cleared, the geyser done */
     const drainFix = ci === 2 ? smooth(0.5, 1, cleared) * (1 - smooth(0.8, 0.95, u2)) : 0;
-    if (drainFix > 0) { glow.position.copy(W.anchors.drain).add(V3(0.4, 0.3, 0)); glow.intensity = drainFix * 3; }
-    else if (ci === 5 && fixGlow > 0) { glow.position.copy(W.anchors.geyserTop).add(V3(0.2, 0.3 + W.roof.position.y, 0.4)); glow.intensity = fixGlow * 2.2; }
-    else glow.intensity = 0;
+    M.flow.emissiveIntensity = 0.3 + 0.9 * drainFix; // the cleared run glows briefly
 
     /* camera */
     const s = shotFor(p);
     const k = first || still ? 1 : 1 - Math.exp(-dt * 4.5);
     cam.t.lerp(s.t, k); cam.az = lerp(cam.az, s.az, k); cam.el = lerp(cam.el, s.el, k); cam.r = lerp(cam.r, s.r, k); cam.wf = lerp(cam.wf, s.wf, k);
     first = false;
+    const camMoving = cam.t.distanceToSquared(s.t) > 1e-6 || Math.abs(cam.az - s.az) > 0.01 || Math.abs(cam.el - s.el) > 0.01 || Math.abs(cam.r - s.r) > 0.0005 || Math.abs(cam.wf - s.wf) > 0.0005;
+    if (!camMoving) { cam.t.copy(s.t); cam.az = s.az; cam.el = s.el; cam.r = s.r; cam.wf = s.wf; } // settle exactly, then stop drawing
     px += (pointerX - px) * Math.min(1, dt * 2.5);
     py += (pointerY - py) * Math.min(1, dt * 2.5);
     const az = THREE.MathUtils.degToRad(cam.az + px * 2.5), el = THREE.MathUtils.degToRad(cam.el - py * 1.5);
@@ -633,6 +631,19 @@ function start() {
 
     if (motion) stepDrops(dt); else drops.visible = false;
     placeCallouts(ci, u, u5);
+
+    // what still moves on its own: the frame loop keeps drawing only while something does
+    const ptrMoving = Math.abs(pointerX - px) > 0.002 || Math.abs(pointerY - py) > 0.002;
+    busy = motion && (now - t0 < 2950 || camMoving || ptrMoving || alive || spray > 0.02);
+    // the shadow map is redrawn only when something that casts a shadow has moved
+    const sig = [W.van.position.x, W.roof.position.y, W.cover.position.y, wallClip.constant, atticClip.constant,
+      W.oldTank.position.x, W.oldTank.position.y, W.oldTank.rotation.x, W.newTank.position.x, W.newTank.position.y, W.newTank.rotation.x,
+      W.climber.position.y, +W.climber.visible, +W.kneeler.visible, +W.crewSettle.visible, +W.crewDrain.visible, +W.fittings.visible,
+      W.backfill.scale.y, W.vanity.position.y, W.toilet.position.y, W.shower.position.y, ci === 3 ? u : 0, +W.isoValve.visible, W.isoLever.rotation.x, W.valveLever.rotation.y]
+      .map((v) => Math.round(v * 500)).join();
+    // while the camera is moving it is redrawn every few frames only (every 3rd, every 8th on the lowest tier); it catches up when the move settles
+    frameNo++;
+    if (sig !== shadowSig && (!camMoving || ci !== shadowCh || frameNo - shadowFrame >= (level >= 3 ? 8 : 3))) { shadowSig = sig; shadowCh = ci; shadowFrame = frameNo; renderer.shadowMap.needsUpdate = true; }
   };
 
   /* ---------- project anchors to the screen and place the labels ---------- */
@@ -644,7 +655,8 @@ function start() {
     return { x: (proj.x + 1) / 2 * vw, y: (1 - proj.y) / 2 * vh, ok: proj.z < 1 && proj.z > -1 };
   };
   const inRoof = new Set(['geyser', 'geyserTop', 'vacuum', 'tp', 'tray', 'pcv', 'iso']);
-  const place = (el, s) => { el.style.transform = `translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0)`; };
+  const setT = (el, v) => { if (el._t !== v) { el._t = v; el.style.transform = v; } }; // writes only what changed
+  const place = (el, s) => setT(el, `translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0)`);
   const placeCallouts = (ci, u, u5) => {
     const still = !motion;
     for (const c of cos) {
@@ -664,11 +676,11 @@ function start() {
       let y = s.y - gap - c.h;
       if (y < bounds.top + m) y = s.y + gap;
       y = Math.min(Math.max(bounds.top + m, y), bounds.bottom - m - c.h);
-      c.card.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      setT(c.card, `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`);
       const nx = Math.min(Math.max(s.x, x), x + c.w), ny = Math.min(Math.max(s.y, y), y + c.h);
       const dx = nx - s.x, dy = ny - s.y, len = Math.hypot(dx, dy);
-      c.line.style.transform = `translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0) rotate(${Math.atan2(dy, dx).toFixed(4)}rad)`;
-      c.line.style.width = `${Math.max(0, len - 8).toFixed(1)}px`;
+      // the leader line is 1px wide in CSS and stretched with scaleX, so moving it never triggers layout
+      setT(c.line, `translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0) rotate(${Math.atan2(dy, dx).toFixed(4)}rad) scaleX(${Math.max(0, len - 8).toFixed(1)})`);
     }
     // the fix beats: one small chip at a time, pinned to what is being done
     const bi = still ? -1 : (ci === 5 ? BEATS.findIndex(([a, b]) => u5 >= a && u5 < b) : -1);
@@ -676,12 +688,12 @@ function start() {
       if (bi !== beatIdx) {
         beatIdx = bi;
         beatEl.classList.toggle('on', bi >= 0);
-        if (bi >= 0) { beatT.textContent = BEATS[bi][2]; beatEl.dataset.step = `${bi + 1}/${BEATS.length}`; }
+        if (bi >= 0) { beatT.textContent = BEATS[bi][2]; beatEl.dataset.step = `${bi + 1}/${BEATS.length}`; beatW = beatT.offsetWidth; }
       }
       if (bi >= 0) {
         const bs = toScreen(W.anchors[BEATS[bi][3]], BEATS[bi][3] !== 'db');
         place(beatEl, bs);
-        beatEl.classList.toggle('flip', bs.x + 18 + beatT.offsetWidth > vw - 10); // keep the chip on screen
+        beatEl.classList.toggle('flip', bs.x + 18 + beatW > vw - 10); // keep the chip on screen
       }
     }
     const tagsOn = still || (ci === 5 && u5 > 0.93) || (ci === 6 && u < 0.18);
@@ -693,7 +705,8 @@ function start() {
       const s = toScreen(W.anchors[t.at], true);
       place(t.el, s);
       // preferred side, unless the label would run off the screen
-      const lw = t.label.offsetWidth + 16, pref = t.el.classList.contains('tag-l');
+      if (!t.lw) t.lw = t.label.offsetWidth;
+      const lw = t.lw + 16, pref = t.el.classList.contains('tag-l');
       const roomL = s.x - 8, roomR = vw - 8 - s.x;
       const left = pref ? (roomL >= lw || roomL > roomR) : (roomR < lw && (roomL >= lw || roomL > roomR));
       t.el.classList.toggle('tag-flip', left !== pref);
@@ -711,42 +724,139 @@ function start() {
       const grp = placed.filter((q) => q.left === left).sort((a, b) => a.y - b.y);
       let lastY = -1e9;
       for (const q of grp) { const y = Math.max(q.y, lastY + 32); q.off = y - q.y; lastY = y; }
-      for (const q of grp) q.t.label.style.top = `${(-13 + q.off).toFixed(1)}px`;
+      for (const q of grp) { const top = `${(-13 + q.off).toFixed(1)}px`; if (q.t.top !== top) { q.t.top = top; q.t.label.style.top = top; } }
     }
   };
 
-  const draw = () => { if (composer) composer.render(); else renderer.render(scene, camera); };
-  const render = (force) => { apply(progress(), force ? 0 : 1 / 60, performance.now()); draw(); };
+  /* The model fades into the paper towards the copy. The fade is drawn in the canvas itself (one pass that scales
+     colour and alpha over the fading band only), not as a CSS mask, which would cost the compositor an extra
+     full-size layer on every frame. */
+  const fadeMat = new THREE.ShaderMaterial({
+    uniforms: { a: { value: 0.64 }, b: { value: 0.97 }, axis: { value: 0 } },
+    vertexShader: 'uniform float a, axis; varying float vT; void main() { vec2 p = position.xy; float s = axis > 0.5 ? (p.x + 1.0) * 0.5 : (1.0 - p.y) * 0.5; float t = mix(a, 1.0, s); vT = t; gl_Position = vec4(axis > 0.5 ? vec2(t * 2.0 - 1.0, p.y) : vec2(p.x, 1.0 - t * 2.0), 0.0, 1.0); }',
+    fragmentShader: 'uniform float a, b; varying float vT; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - clamp((vT - a) / (b - a), 0.0, 1.0)); }',
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+    blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
+    depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
+  });
+  const fade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fadeMat);
+  fade.frustumCulled = false;
+  const fadeScene = new THREE.Scene();
+  fadeScene.add(fade);
+  // the same bands the stylesheet used: lower third on desktop and phones, the right-hand column on landscape phones
+  function setFade() {
+    const u = fadeMat.uniforms;
+    if (matchMedia('(max-height: 520px) and (orientation: landscape)').matches) { u.axis.value = 1; u.a.value = 0.48; u.b.value = 0.7; }
+    else if (matchMedia('(max-width: 767px)').matches) { u.axis.value = 0; u.a.value = 0.58; u.b.value = 0.9; }
+    else { u.axis.value = 0; u.a.value = 0.64; u.b.value = 0.97; }
+  }
+  const draw = () => {
+    renderer.clear();
+    renderer.render(scene, camera);
+    if (motion) renderer.render(fadeScene, camera);
+  };
+  const setRes = (v) => { v = Math.round(v * 100) / 100; if (v === curDpr) return; curDpr = v; renderer.setPixelRatio(v); };
+  // once nothing has moved for a moment, the resting frame is drawn again at full sharpness
+  let settleTimer = 0;
+  const settle = () => { settleTimer = 0; if (raf || !running || !isReady || curDpr === sharpDpr) return; setRes(sharpDpr); draw(); };
+  const render = (force) => { setRes(sharpDpr); apply(progress(), force ? 0 : 1 / 60, performance.now()); draw(); };
 
-  /* ---------- loop: only while the intro is on screen ---------- */
-  let running = false, last = 0, visible = true;
-  const tick = (t) => {
+  /* ---------- quality: a slow frame average steps down once or twice, and never back up ---------- */
+  let level = 0, perfSum = 0, perfN = 0;
+  const stepDown = () => {
+    level++;
+    if (level === 1) { moveK *= 0.85; rateK *= 0.5; dropK *= 1.2; } // softer moving frames; fewer, slightly bigger drops
+    else if (level === 2) moveK *= 0.85; // the resting frame stays sharp either way
+    // level 3: the shadow map follows a moving camera less often (every 8th frame instead of every 3rd)
+    // (switching shadows off would rebuild every shader, a long stall on exactly the machines that are struggling)
+  };
+  const track = (ms) => {
+    if (level >= 3) return;
+    perfSum += ms; perfN++;
+    if (perfN < 30) return;
+    if (perfSum / perfN > 22) stepDown();
+    perfSum = 0; perfN = 0;
+  };
+
+  /* ---------- loop: renders on demand, only while the intro is on screen ----------
+     A frame is drawn when the scroll moved, or while the camera is still easing, the bakkie is arriving,
+     water is in the air or the pointer parallax is settling. A resting intro does no GPU work. */
+  let running = false, last = 0, visible = true, raf = 0, lastP = -1, drewLast = false, lastDraw = 0;
+  const frame = (t) => {
+    raf = 0;
     if (!running) return;
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
     last = t;
-    apply(progress(), dt, t);
-    draw();
-    requestAnimationFrame(tick);
+    const p = progress();
+    if (p !== lastP || busy || needDraw) {
+      lastP = p; needDraw = false;
+      if (motion) setRes(moveDpr());
+      apply(p, dt, t);
+      draw();
+      clearTimeout(settleTimer); settleTimer = setTimeout(settle, 180);
+      if (drewLast && t - t0 > 1500) track(t - lastDraw); // consecutive drawn frames only, after the shaders have warmed up
+      drewLast = true; lastDraw = t;
+    } else drewLast = false;
+    if (busy) raf = requestAnimationFrame(frame);
   };
+  function wake() {
+    if (!running || raf) return;
+    last = performance.now(); drewLast = false;
+    raf = requestAnimationFrame(frame);
+  }
   const setRunning = (on) => {
     if (on === running) return;
     running = on;
-    if (on) { last = performance.now(); requestAnimationFrame(tick); }
+    if (on) { busy = true; wake(); }
+    else if (raf) { cancelAnimationFrame(raf); raf = 0; }
   };
+  window.addEventListener('scroll', wake, { passive: true });
+  window.addEventListener('load', () => { measureIntro(); wake(); });
 
   new ResizeObserver(resize).observe(canvas);
   intro.classList.add('has-3d');
   resize();
-  render(true);
-  requestAnimationFrame(() => intro.classList.add('is-live'));
-  document.fonts?.ready.then(() => { measureCards(); resize(); });
 
-  if (motion) {
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; setRunning(visible && !document.hidden); }).observe(panel);
-    document.addEventListener('visibilitychange', () => setRunning(visible && !document.hidden));
-  } else {
-    requestAnimationFrame(() => render(true));
-  }
+  // Build every shader up front, while the still is showing, so no chapter stalls mid-scroll compiling its materials.
+  // Every part is shown, uncropped and unculled for this: apply() sets the real state on the first frame.
+  const everything = (on) => {
+    if (on) {
+      everything.saved = [];
+      scene.traverse((o) => {
+        everything.saved.push([o, o.visible, o.frustumCulled, o.geometry && o.geometry.drawRange.count]);
+        o.visible = true; o.frustumCulled = false;
+        if (o.geometry) o.geometry.setDrawRange(0, Infinity);
+      });
+    } else {
+      for (const [o, v, fc, dc] of everything.saved) { o.visible = v; o.frustumCulled = fc; if (o.geometry) o.geometry.setDrawRange(0, dc); }
+      everything.saved = null;
+    }
+  };
+  everything(true);
+  const ready = renderer.compileAsync(scene, camera).catch(() => {});
+  everything(false);
+  ready.then(() => {
+    // Then draw everything once into a single pixel, shadow pass included: the graphics driver finishes each
+    // shader only when it is first drawn with, so this moves that work from mid-scroll to behind the still.
+    everything(true);
+    const vp = renderer.getViewport(new THREE.Vector4());
+    renderer.setViewport(0, 0, 1, 1);
+    renderer.shadowMap.needsUpdate = true;
+    draw();
+    renderer.setViewport(vp);
+    everything(false);
+    shadowSig = '';
+    isReady = true;
+    render(true);
+    requestAnimationFrame(() => intro.classList.add('is-live'));
+    document.fonts?.ready.then(() => { measureCards(); resize(); });
+    if (motion) {
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; setRunning(visible && !document.hidden); }).observe(panel);
+      document.addEventListener('visibilitychange', () => setRunning(visible && !document.hidden));
+    } else {
+      requestAnimationFrame(() => render(true));
+    }
+  });
 }
 
 if (canvas && intro) {

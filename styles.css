@@ -60,6 +60,8 @@ html{scrollbar-color:#B9BFBA var(--bg)}
 
 /* header */
 .top{position:sticky;top:0;z-index:40;background:rgba(246,247,245,.9);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);box-shadow:0 1px 0 var(--line)}
+/* over the scroll story only plain paper scrolls under the bar, so it skips the blur there (a blur is redrawn on every scrolled frame) */
+.motion.in-intro .top{background:rgba(246,247,245,.97);backdrop-filter:none;-webkit-backdrop-filter:none}
 .top-in{display:flex;align-items:center;gap:24px;height:var(--head)}
 .brand{min-height:44px;display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none;margin-right:auto}
 .brand:hover{color:var(--text)}
@@ -130,20 +132,17 @@ html{scrollbar-color:#B9BFBA var(--bg)}
 .motion .intro{height:260svh}
 .motion .intro.has-3d{height:640svh}
 .motion .intro-stick{position:sticky;top:var(--head)}
-.intro-panel{position:relative;z-index:1;height:100%;transition:border-radius .3s var(--ease-out);background:radial-gradient(120% 80% at 70% 20%,#1C221E 0%,var(--night) 60%);color:var(--night-text);overflow:hidden;display:flex;flex-direction:column;transform-origin:50% 0}
-.intro.is-card .intro-panel{border-radius:28px}
-.intro-shade{position:absolute;inset:0;border-radius:28px;box-shadow:0 40px 80px -24px rgba(22,26,24,.45);opacity:0;transform-origin:50% 0;pointer-events:none}
-.motion .intro-shade{will-change:transform,opacity}
-.motion .intro-panel{will-change:transform}
+/* the intro sits straight on the page's paper: no panel, no border, the model floats on the dot grid */
+.intro-panel{position:relative;z-index:1;height:100%;background:transparent;color:var(--text);overflow:hidden;display:flex;flex-direction:column}
 .scene{flex:1 1 auto;min-height:0;width:100%;display:block;padding:clamp(8px,2vw,24px) clamp(8px,3vw,40px) 0}
 /* 3D scene (scene3d.js); the SVG stays as the fallback */
 .scene3d{display:none;position:absolute;inset:0;width:100%;height:100%}
-.has-3d .scene3d{display:block;animation:scene-in 1.1s var(--ease-out) both}
+.has-3d .scene3d{display:block;animation:scene-in 1.1s var(--ease-out) both;transform-origin:50% 40%}
+/* the model dissolves into the paper behind the copy instead of meeting it at a hard edge:
+   scene3d.js draws that fade inside the canvas, which is far cheaper per frame than a CSS mask */
 @keyframes scene-in{from{opacity:0}}
 .has-3d .scene{display:none}
-.has-3d .intro-panel{background:#121820;justify-content:flex-end}
-.scene-vignette{display:none}
-.has-3d .scene-vignette{display:block;position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,transparent 58%,rgba(12,16,20,.82) 92%)}
+.has-3d .intro-panel{justify-content:flex-end}
 
 /* flat fallback scene */
 .beams path{fill:none;stroke:rgba(236,239,236,.05);stroke-width:8}
@@ -182,18 +181,18 @@ html:not(.motion) .pipe-burst{stroke:#7C8A80}
 .intro-copy{position:relative;z-index:3;flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:16px 40px;flex-wrap:wrap;padding:clamp(12px,2vw,24px) var(--gutter) clamp(22px,3.4vw,40px);max-width:1240px;width:100%;margin:0 auto}
 .ic-main{display:grid;flex:1 1 420px;min-width:0}
 .ic-main > *{grid-area:1/1;align-self:end}
-.intro-title{font-size:clamp(24px,2.7vw,38px);line-height:1.15;letter-spacing:-.025em;font-weight:500;max-width:22ch;text-shadow:0 8px 28px rgba(0,0,0,.55)}
+.intro-title{font-size:clamp(24px,2.7vw,38px);line-height:1.15;letter-spacing:-.025em;font-weight:500;max-width:22ch}
 .intro-title span{display:block}
-.intro-title span + span{color:var(--night-text-2)}
+.intro-title span + span{color:var(--text-2)}
 .ic-clock{display:flex;align-items:flex-end;gap:12px 28px;flex-wrap:wrap}
-.clock{font:500 clamp(52px,8vw,112px)/.9 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--night-text);text-shadow:0 14px 40px rgba(0,0,0,.5)}
-.clock .colon{opacity:.6}
+.clock{font:500 clamp(52px,8vw,112px)/.9 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--text)}
+.clock .colon{opacity:.45}
 .clock .mm{transition:color .4s ease}
-.intro.s-fixed .clock .mm,html:not(.motion) .clock .mm{color:var(--green-on-dark)}
+.intro.s-fixed .clock .mm,html:not(.motion) .clock .mm{color:var(--green-ink)}
 .intro-line{flex:1 1 260px;display:grid;font-size:clamp(19px,2vw,26px);line-height:1.25;letter-spacing:-.015em;font-weight:500;padding-bottom:6px}
 .intro-line span{grid-area:1/1}
-.il-a{color:var(--night-text)}
-.il-b{color:var(--green-on-dark)}
+.il-a{color:var(--text)}
+.il-b{color:var(--green-ink)}
 .motion .il-a,.motion .il-b{transition:opacity .4s var(--ease-out),transform .5s var(--ease-out)}
 .motion .il-b{opacity:0;transform:translateY(10px)}
 .motion .intro.s-fixed .il-a{opacity:0;transform:translateY(-10px)}
@@ -207,21 +206,20 @@ html:not(.motion) .intro-line span{grid-area:auto}
 .motion .has-3d:is([data-scene="5"],[data-scene="6"]) .intro-title{opacity:0;transform:translateY(-12px)}
 html:not(.motion) .has-3d .ic-clock{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ic-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.intro-skip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;color:var(--night-text-2);font-size:15px;text-decoration:none}
+.intro-skip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;color:var(--text-2);font-size:15px;text-decoration:none}
 .intro-skip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.intro-skip:hover{color:var(--night-text)}
-.intro-skip:focus-visible{outline-color:var(--green-on-dark)}
+.intro-skip:hover{color:var(--text)}
 
 /* chapter rail: where you are in the story */
-.rail{display:none;list-style:none;margin:0;padding:0;gap:18px;font:400 12px/1 var(--mono);color:rgba(236,239,236,.42)}
+.rail{display:none;list-style:none;margin:0;padding:0;gap:18px;font:400 12px/1 var(--mono);color:var(--muted)}
 .motion .has-3d .rail{display:flex}
 .rail li{position:relative;padding-top:12px;white-space:nowrap;transition:color .3s ease}
-.rail li::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;border-radius:2px;background:rgba(236,239,236,.16);transform-origin:left center;transition:background-color .3s ease}
+.rail li::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;border-radius:2px;background:var(--line-2);transform-origin:left center;transition:background-color .3s ease}
 .rail b{font-weight:400;margin-right:4px;opacity:.7}
 .intro[data-scene="1"] .rail li:nth-child(1),.intro[data-scene="2"] .rail li:nth-child(2),.intro[data-scene="3"] .rail li:nth-child(3),
-.intro[data-scene="4"] .rail li:nth-child(4),.intro[data-scene="5"] .rail li:nth-child(5){color:var(--night-text)}
+.intro[data-scene="4"] .rail li:nth-child(4),.intro[data-scene="5"] .rail li:nth-child(5){color:var(--text)}
 .intro[data-scene="1"] .rail li:nth-child(1)::before,.intro[data-scene="2"] .rail li:nth-child(2)::before,.intro[data-scene="3"] .rail li:nth-child(3)::before,
-.intro[data-scene="4"] .rail li:nth-child(4)::before,.intro[data-scene="5"] .rail li:nth-child(5)::before{background:var(--green-on-dark)}
+.intro[data-scene="4"] .rail li:nth-child(4)::before,.intro[data-scene="5"] .rail li:nth-child(5)::before{background:var(--green)}
 
 /* ---------- callouts: dot, leader line, small white card (positions set by scene3d.js) ---------- */
 .story,.tags{position:absolute;inset:0;z-index:2;margin:0;padding:0;list-style:none;pointer-events:none}
@@ -232,9 +230,9 @@ html:not(.motion) .has-3d .ic-clock{position:absolute;width:1px;height:1px;overf
 .co-dot{width:0;height:0}
 .co-dot::before{content:"";position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;
   background:linear-gradient(#fff,#fff) center/10px 2px no-repeat,linear-gradient(#fff,#fff) center/2px 10px no-repeat,var(--green);
-  box-shadow:0 0 0 5px rgba(43,168,74,.22),0 4px 12px rgba(0,0,0,.45);opacity:0;transform:scale(.4);transition:opacity .25s ease,transform .4s var(--ease-out)}
-.co-line{height:1px;background:rgba(255,255,255,.75);transform-origin:0 50%;opacity:0;transition:opacity .3s ease}
-.co-card{width:250px;padding:12px 14px 13px;border-radius:12px;background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.2),0 14px 34px -10px rgba(0,0,0,.55);opacity:0;translate:0 8px;transition:opacity .3s ease,translate .45s var(--ease-out)}
+  box-shadow:0 0 0 2px #fff,0 0 0 6px rgba(43,168,74,.22),0 3px 8px rgba(22,26,24,.25);opacity:0;transform:scale(.4);transition:opacity .25s ease,transform .4s var(--ease-out)}
+.co-line{width:1px;height:1.5px;background:var(--text);transform-origin:0 50%;opacity:0;transition:opacity .3s ease}
+.co-card{width:250px;padding:12px 14px 13px;border-radius:12px;background:#fff;color:var(--text);box-shadow:0 0 0 1px var(--line),var(--e2);opacity:0;translate:0 8px;transition:opacity .3s ease,translate .45s var(--ease-out)}
 .co-n{display:block;font:500 11px/1 var(--mono);color:var(--green-ink);margin-bottom:7px}
 .co-h{font-size:15px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
 .co-p{margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--text-2)}
@@ -257,8 +255,8 @@ html:not(.motion) .has-3d .ic-clock{position:absolute;width:1px;height:1px;overf
 /* geyser part labels */
 .tag{width:0;height:0;opacity:0;transition:opacity .3s ease}
 .tag.on{opacity:1}
-.tag::before{content:"";position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(43,168,74,.55),0 2px 6px rgba(0,0,0,.5)}
-.tag-t{position:absolute;left:14px;top:-11px;white-space:nowrap;padding:4px 9px;border-radius:999px;background:rgba(14,18,22,.82);color:var(--night-text);font-size:12.5px;line-height:14px;box-shadow:0 0 0 1px rgba(255,255,255,.12);translate:-4px 0;transition:translate .4s var(--ease-out)}
+.tag::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(22,26,24,.25)}
+.tag-t{position:absolute;left:14px;top:-11px;white-space:nowrap;padding:4px 9px;border-radius:999px;background:#fff;color:var(--text);font-size:12.5px;line-height:14px;font-weight:500;box-shadow:0 0 0 1px var(--line-2),var(--e1);translate:-4px 0;transition:translate .4s var(--ease-out)}
 .tag-l .tag-t{left:auto;right:14px;translate:4px 0}
 .tag.on .tag-t{translate:0 0}
 .tag:nth-child(2){transition-delay:.05s}.tag:nth-child(3){transition-delay:.09s}.tag:nth-child(4){transition-delay:.12s}.tag:nth-child(5){transition-delay:.14s}
@@ -268,7 +266,6 @@ html:not(.motion) .has-3d .ic-clock{position:absolute;width:1px;height:1px;overf
 html:not(.motion) .has-3d .intro-stick{height:auto;min-height:0}
 html:not(.motion) .has-3d .intro-panel{display:flex;flex-direction:column;justify-content:flex-start;padding-top:min(64vw,62svh)}
 html:not(.motion) .has-3d .scene3d{height:min(64vw,62svh);animation:none}
-html:not(.motion) .has-3d .scene-vignette{height:min(64vw,62svh)}
 html:not(.motion) .has-3d .story{position:static;order:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:1240px;width:100%;margin:0 auto;padding:0 var(--gutter) clamp(24px,4vw,44px)}
 html:not(.motion) .has-3d .co{position:static}
 html:not(.motion) .has-3d .co-card{position:relative;width:auto;opacity:1;translate:none;transform:none !important;height:100%}
@@ -688,7 +685,7 @@ html:not(.motion) .ico .flash{opacity:1}
 /* phones, still frame: a taller picture, and the part labels kept for screen readers only */
 @media (max-width:639px){
   html:not(.motion) .has-3d .intro-panel{padding-top:min(118vw,58svh)}
-  html:not(.motion) .has-3d .scene3d,html:not(.motion) .has-3d .scene-vignette{height:min(118vw,58svh)}
+  html:not(.motion) .has-3d .scene3d{height:min(118vw,58svh)}
   html:not(.motion) .has-3d .tags{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 .co-coc .co-h,.co-coc .co-p{padding-right:52px}
@@ -708,8 +705,8 @@ html:not(.motion) .has-3d .tags{position:absolute;width:1px;height:1px;overflow:
 .motion .has-3d .ic-cap{display:block;max-width:30ch;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .45s var(--ease-out),transform .55s var(--ease-out)}
 .motion .intro.has-3d[data-scene="1"] .ic-cap[data-ch="1"],.motion .intro.has-3d[data-scene="2"] .ic-cap[data-ch="2"],
 .motion .intro.has-3d[data-scene="3"] .ic-cap[data-ch="3"],.motion .intro.has-3d[data-scene="4"] .ic-cap[data-ch="4"]{opacity:1;transform:none;transition-delay:.12s}
-.cap-n{font:500 13px/1 var(--mono);color:var(--green-on-dark);margin-bottom:10px}
-.cap-t{font-size:clamp(20px,2.1vw,30px);line-height:1.2;letter-spacing:-.02em;font-weight:500;text-wrap:balance;text-shadow:0 8px 28px rgba(0,0,0,.55)}
+.cap-n{font:500 13px/1 var(--mono);color:var(--green-ink);margin-bottom:10px}
+.cap-t{font-size:clamp(20px,2.1vw,30px);line-height:1.2;letter-spacing:-.02em;font-weight:500;text-wrap:balance}
 .motion .intro.has-3d:is([data-scene="1"],[data-scene="2"],[data-scene="3"],[data-scene="4"],[data-scene="5"]) .intro-title{opacity:0;transform:translateY(-12px)}
 .motion .intro.has-3d[data-scene="6"] .intro-title{opacity:1;transform:none}
 .motion .intro.has-3d[data-scene="6"] .ic-clock{opacity:0;transform:translateY(12px)}
@@ -722,7 +719,7 @@ html:not(.motion) .has-3d .tags{position:absolute;width:1px;height:1px;overflow:
 .motion .co:not(.co-coc) .co-h{font-size:14.5px}
 .co-coc .co-card{width:280px;max-width:320px}
 .co-p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.co-dot::before{left:-7px;top:-7px;width:14px;height:14px;background:var(--green);box-shadow:0 0 0 2px #fff,0 0 0 7px rgba(43,168,74,.32),0 3px 10px rgba(0,0,0,.5)}
+.co-dot::before{left:-7px;top:-7px;width:14px;height:14px;background:var(--green);box-shadow:0 0 0 2px #fff,0 0 0 7px rgba(43,168,74,.2),0 2px 6px rgba(22,26,24,.25)}
 .co-key{display:flex;gap:14px;margin-top:9px;font:500 11px/1 var(--mono);color:var(--text-2)}
 .co-key span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:2px;background:#3f93f0}
 .co-key .k-hot::before{background:#f07a2e}
@@ -735,8 +732,8 @@ html:not(.motion) .has-3d .tags{position:absolute;width:1px;height:1px;overflow:
 .beat{position:absolute;left:0;top:0;z-index:2;width:0;height:0;margin:0;pointer-events:none;opacity:0;transition:opacity .3s ease}
 .intro:not(.has-3d) .beat,html:not(.motion) .beat{display:none}
 .beat.on{opacity:1}
-.beat::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px #fff,0 0 0 7px rgba(43,168,74,.32)}
-.beat-t{position:absolute;left:18px;top:-16px;white-space:nowrap;padding:7px 12px;border-radius:999px;background:#fff;color:var(--text);font-size:13.5px;line-height:18px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.2),0 12px 28px -10px rgba(0,0,0,.55)}
+.beat::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px #fff,0 0 0 7px rgba(43,168,74,.2)}
+.beat-t{position:absolute;left:18px;top:-16px;white-space:nowrap;padding:7px 12px;border-radius:999px;background:#fff;color:var(--text);font-size:13.5px;line-height:18px;font-weight:600;box-shadow:0 0 0 1px var(--line),var(--e2)}
 /* desktop call button beside the skip link (phones have the sticky bar) */
 .ic-act{display:flex;align-items:center;gap:16px}
 .intro-call{display:none}
@@ -744,14 +741,11 @@ html:not(.motion) .has-3d .tags{position:absolute;width:1px;height:1px;overflow:
   .intro-call{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--green);color:var(--on-green);font-size:15px;font-weight:600;text-decoration:none;transition:background-color .2s ease,scale .15s ease}
   .intro-call:hover{background:#249441}
   .intro-call:active{scale:.97}
-  .intro-call:focus-visible{outline:2px solid var(--green-on-dark);outline-offset:3px}
+  .intro-call:focus-visible{outline:3px solid var(--green-ink);outline-offset:3px}
 }
-/* a stronger scrim under the copy */
-.motion .has-3d .intro-panel::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;z-index:1;pointer-events:none;background:linear-gradient(to top,rgba(10,14,18,.7),rgba(10,14,18,0))}
 /* landscape phones: the docked label sits bottom-left, clear of the copy column */
 .story.dock-bottom .co-card{translate:0 8px;top:auto !important;bottom:12px;left:12px !important;right:auto !important;width:auto !important;max-width:calc(var(--free-w) - 24px) !important}
 @media (max-width:767px){
-  .motion .has-3d .intro-panel::after{height:38%;background:linear-gradient(to top,rgba(10,14,18,.86),rgba(10,14,18,0))}
   .story.is-docked .co-card{right:auto;max-width:calc(100% - 24px)}
   .co-coc .co-card{width:auto}
 }
@@ -779,15 +773,15 @@ html:not(.motion) .has-3d .co-card{height:auto}
 .tag{counter-increment:tg}
 .tag-key{display:none}
 @media (max-width:479px){
-  .motion .tag::before{content:counter(tg);left:-10px;top:-10px;width:20px;height:20px;background:var(--green);color:#fff;font:700 11px/20px var(--sans);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.5)}
+  .motion .tag::before{content:counter(tg);left:-10px;top:-10px;width:20px;height:20px;background:var(--green);color:#fff;font:700 11px/20px var(--sans);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(22,26,24,.25)}
   .motion .tag-t{display:none}
-  .motion .tag-key{display:block;position:absolute;z-index:3;left:12px;right:12px;top:12px;margin:0;padding:10px 14px;list-style:none;counter-reset:tk;border-radius:14px;background:rgba(14,18,22,.86);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.35);color:var(--night-text);font-size:13px;line-height:1.3;opacity:0;translate:0 -6px;transition:opacity .3s ease,translate .4s var(--ease-out);pointer-events:none}
+  .motion .tag-key{display:block;position:absolute;z-index:3;left:12px;right:12px;top:12px;margin:0;padding:10px 14px;list-style:none;counter-reset:tk;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--line),var(--e2);color:var(--text);font-size:13px;line-height:1.3;opacity:0;translate:0 -6px;transition:opacity .3s ease,translate .4s var(--ease-out);pointer-events:none}
   .motion .tags-on .tag-key{opacity:1;translate:0 0}
   .tag-key li{counter-increment:tk;display:flex;align-items:flex-start;gap:10px;padding:3px 0}
   .tag-key li::before{content:counter(tk);flex:none;width:18px;height:18px;margin-top:-1px;border-radius:50%;background:var(--green);color:#fff;font:700 10.5px/18px var(--sans);text-align:center}
 }
 /* reduced motion: bigger numbered markers with white digits */
-html:not(.motion) .has-3d .co-dot::before{left:-10px;top:-10px;width:20px;height:20px;color:#fff;font:700 11px/20px var(--sans);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.45)}
+html:not(.motion) .has-3d .co-dot::before{left:-10px;top:-10px;width:20px;height:20px;color:#fff;font:700 11px/20px var(--sans);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(22,26,24,.25)}
 /* list markers sit on the first line */
 .gp-list li{align-items:flex-start;padding-top:12px}
 .gp-list li::before{margin-top:-2px}
@@ -817,13 +811,16 @@ html:not(.motion) .has-3d .co-dot::before{left:-10px;top:-10px;width:20px;height
 }
 
 /* the clock line once the new geyser is in */
-.il-c{color:var(--green-on-dark);opacity:0;transform:translateY(10px)}
+.il-c{color:var(--green-ink);opacity:0;transform:translateY(10px)}
 .motion .il-c{transition:opacity .4s var(--ease-out),transform .5s var(--ease-out)}
 .motion .intro.s-done .il-b{opacity:0;transform:translateY(-10px)}
 .motion .intro.s-done .il-c{opacity:1;transform:none}
 html:not(.motion) .il-c{display:none}
 
 /* Loading still: the arrival frame of the 3D house, shown until the scene draws its first frame (and kept if WebGL is unavailable). */
-.intro-poster{position:absolute;inset:0;background:#0d1116 url(images/intro-poster-wide.webp) 50% 0/cover no-repeat;transition:opacity .6s var(--ease-out)}
+.intro-poster{position:absolute;inset:0;background:url(images/intro-poster-wide.webp) 50% 0/cover no-repeat;transition:opacity .6s var(--ease-out)}
 .is-live .intro-poster{opacity:0}
 @media (max-aspect-ratio:4/5){.intro-poster{background-image:url(images/intro-poster-tall.webp);background-size:100% auto}}
+
+/* the reduced-motion still: the strip's lower edge fades into the paper too */
+html:not(.motion) .has-3d .scene3d{-webkit-mask-image:linear-gradient(to bottom,#000 82%,transparent);mask-image:linear-gradient(to bottom,#000 82%,transparent)}

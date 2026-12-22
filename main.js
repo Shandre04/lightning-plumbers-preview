@@ -69,7 +69,7 @@
 
   /* ---------- scroll-driven pieces ---------- */
   const panel = document.querySelector('.intro-panel');
-  const shade = document.querySelector('.intro-shade');
+  const model = document.querySelector('.scene3d');
   const hh = document.querySelector('.clock .hh');
   const mm = document.querySelector('.clock .mm');
   const claimWrap = document.querySelector('.claim-wrap');
@@ -116,15 +116,29 @@
     });
   };
 
+  // sizes that only change on resize or load are cached, so a scrolled frame reads nothing but scroll positions
+  let introTop = 0, introH = 0, introRun = 0, docH = 1;
+  const measure = () => {
+    if (intro) { introTop = intro.getBoundingClientRect().top + window.scrollY; introH = intro.offsetHeight; introRun = panel ? introH - panel.offsetHeight : 0; }
+    docH = Math.max(1, document.documentElement.scrollHeight - vh);
+  };
+  measure();
+
   const frame = () => {
     ticking = false;
     const y = window.scrollY;
+    // read every box first, then write: a read after a write would force the browser to lay the page out mid-frame
+    const rTop = introTop - y, rBottom = rTop + introH;
+    const liftBoxes = motion ? lifts.map((img) => img.parentElement.getBoundingClientRect()) : null;
+    const nightBox = motion && nightImg ? nightImg.parentElement.getBoundingClientRect() : null;
+    const claimBox = motion && claimWrap && claimFill ? claimWrap.getBoundingClientRect() : null;
+
     header.classList.toggle('is-scrolled', y > 8);
-    if (intro) root.classList.toggle('in-intro', intro.getBoundingClientRect().bottom > vh * 0.5);
+    if (intro) root.classList.toggle('in-intro', rBottom > vh * 0.5);
 
     if (motion && intro && panel) {
-      const r = intro.getBoundingClientRect();
-      const run = intro.offsetHeight - panel.offsetHeight;
+      const r = { top: rTop, bottom: rBottom };
+      const run = introRun;
       const p = run > 0 ? clamp01((stickTop - r.top) / run) : 1;
       const st = story(p);
       setClock(st.clock);
@@ -133,48 +147,46 @@
       intro.classList.toggle('s-fixed', st.fixed);
       intro.classList.toggle('s-done', !!st.done);
       intro.classList.toggle('is-paused', r.bottom < 0);
-      // last third: the night scene settles back and lifts off as a card, handing over to the site
+      // the hand-off: the model sits on the same paper as the site, so it simply drifts up a little
+      // and settles back as the page carries on (transform only, on the canvas)
       const q = st.card;
       const e = 1 - Math.pow(1 - q, 3);
-      // transform and opacity only: the card shrinks down from under the header, its shadow fades in
-      const tf = q ? `translateY(${(e * 16).toFixed(1)}px) scale(${(1 - e * 0.1).toFixed(4)})` : '';
-      panel.style.transform = tf;
-      intro.classList.toggle('is-card', q > 0);
-      if (shade) { shade.style.transform = tf; shade.style.opacity = e.toFixed(3); }
+      if (model) model.style.transform = q ? `translate3d(0,${(-e * 28).toFixed(1)}px,0) scale(${(1 - e * 0.05).toFixed(4)})` : '';
     }
 
     if (motion) {
       // photos drift slightly inside their frames so they read as lifted off the page
-      lifts.forEach((img) => {
-        const b = img.parentElement.getBoundingClientRect();
+      lifts.forEach((img, i) => {
+        const b = liftBoxes[i];
         if (b.bottom < 0 || b.top > vh) return;
         const t = ((b.top + b.height / 2) - vh / 2) / vh; // -1..1 around centre
         img.style.transform = `translateY(${(t * -5).toFixed(2)}%) scale(1.1)`;
       });
-      if (nightImg) {
-        const b = nightImg.parentElement.getBoundingClientRect();
+      if (nightBox) {
+        const b = nightBox;
         if (b.bottom > 0 && b.top < vh) nightImg.style.transform = `translateY(${(((b.top + b.height / 2) - vh / 2) / vh * -6).toFixed(2)}%)`;
       }
       // the claim pipe fills with water as the steps scroll past
-      if (claimWrap && claimFill) {
-        const b = claimWrap.getBoundingClientRect();
+      if (claimBox) {
+        const b = claimBox;
         const f = clamp01((vh * 0.8 - b.top) / (b.height + vh * 0.3));
         claimFill.style.transform = `scaleY(${f.toFixed(3)})`;
       }
     }
 
     if (mainFill) {
-      const docH = document.documentElement.scrollHeight - vh;
       mainFill.style.transform = `scaleY(${clamp01(y / docH).toFixed(4)})`;
       valves.forEach(({ el }) => el.classList.toggle('on', el._y !== undefined && y >= el._y - 1));
     }
   };
 
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
-  const onResize = () => { vh = window.innerHeight; stickTop = readStickTop(); placeValves(); onScroll(); };
+  const onResize = () => { vh = window.innerHeight; stickTop = readStickTop(); measure(); placeValves(); onScroll(); };
 
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
+  // the page grows when the 3D story takes over the intro, and as images and fonts arrive: measure again then
+  if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); placeValves(); onScroll(); }).observe(document.body);
   window.addEventListener('load', onResize);
   placeValves();
   frame();

@@ -29,7 +29,7 @@ export const COL = {
   lawn: '#7c9270', lawnDark: '#6f8565', verge: '#849879', paving: '#d3cdc0', apron: '#cbc6bb',
   asphalt: '#3a3e42', kerb: '#cfcbc2', plinth: '#a9a69f',
   wall: '#f3eee5', coping: '#d9d4ca', frame: '#3c4245', sill: '#c9c4ba',
-  oak: '#b48a5e', oakDark: '#8a6643', linen: '#ebe7df', slate: '#5d6b75', stone: '#2f3437', steel: '#aeb5b9',
+  oak: '#b48a5e', oakDark: '#8a6643', linen: '#ebe7df', slate: '#5d6b75', stone: '#80868a', steel: '#aeb5b9',
   navy: '#22304d', navyDark: '#161f33', green: '#2BA84A', mannequin: '#cdc4b6',
   pine: '#d2ab7a', insulation: '#dccb9c', ceiling: '#e9e6e0',
   copper: '#c8804f', brass: '#c9a24e', chrome: '#d7dbde', pvc: '#d4d7d9', black: '#1b1d1f',

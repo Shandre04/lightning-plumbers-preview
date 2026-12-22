@@ -217,19 +217,12 @@ export const blobTex = () => canvasTex(128, 128, (g, w, h) => {
   g.fillStyle = grd; g.fillRect(0, 0, w, h);
 }, { repeat: false, srgb: false });
 
-/** Backdrop: a soft dusk gradient behind the diorama. */
-export const skyTex = () => canvasTex(16, 512, (g, w, h) => {
-  const grd = g.createLinearGradient(0, 0, 0, h);
-  grd.addColorStop(0, '#0b1015'); grd.addColorStop(0.6, '#131b24'); grd.addColorStop(1, '#1a232d');
-  g.fillStyle = grd; g.fillRect(0, 0, w, h);
-}, { repeat: false });
-
 /**
  * Make a material draw its back faces as flat architectural "poche".
  * When a clipping plane slices a wall or the roof, the cut reads as a solid section.
  */
 let pocheLinear = false;
-/** Call before the first render: true when the scene renders through EffectComposer (linear target). */
+/** Call before the first render: true when the scene renders into a linear target instead of straight to the screen. */
 export const setPocheLinear = (v) => { pocheLinear = v; };
 export function withPoche(mat, hex = '#22282a') {
   const c = new THREE.Color(hex);
