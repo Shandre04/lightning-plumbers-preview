@@ -1,6 +1,6 @@
 // The opening: one night call-out in 3D, then the whole house by day.
 // Chapter ids (they are names, not an order; ORDER below is the order on the page):
-//   0 the house at rest under the headline
+//   0 the team at work around the house, under the headline
 //   5 the geyser bursts at night, the bakkie arrives, the crew swaps it
 //   4 the next day: the house opened up, with every other job the team does under way
 //   6 everything closes up again (kept in the scene, but the page now ends on 4)
@@ -428,6 +428,11 @@ function start() {
   const FL = L.floor;
   let quiet = false; // the camera is at rest: only water can still be moving
   let beatIdx = -2, beatW = 0, busy = true, shadowSig = '', shadowCh = -1, frameNo = 0, shadowFrame = 0;
+  // people and machines grow in and out where they stand; the hose is only there once its machine is
+  const crewIn = (g, k) => {
+    g.visible = k > 0.001;
+    for (const m of g.children) { if (m.isMesh) { m.visible = k > 0.98; continue; } m.userData.s ??= m.scale.x; m.scale.setScalar(m.userData.s * Math.max(0.001, k)); }
+  };
   const apply = (p, dt, now) => {
     const still = !motion;
     const { i: ci, u } = chapterAt(p);
@@ -460,17 +465,19 @@ function start() {
     M.van.headPool.opacity = 0.85 * night;
     lampPool.material.opacity = 0.42 * night;
 
-    /* the garden is whole at night; by day the trench is open for the new main, and it is closed again as everything settles */
+    /* the page opens on the team at work: the trench open for the new main, the drain being jetted. They pack up before night falls,
+       the garden is whole for the call-out, and the same jobs are under way again the next day */
     const settle = still ? 0 : smooth(at(6, 0), at(6, 0.4), p);
-    const dug = still ? 1 : smooth(at(4, 0), at(4, 0.22), p) * (1 - smooth(at(6, 0), at(6, 0.3), p));
+    const opening = 1 - smooth(at(0, 0.5), at(5, 0.03), p);
+    const dug = still ? 1 : Math.max(opening, smooth(at(4, 0), at(4, 0.22), p) * (1 - smooth(at(6, 0), at(6, 0.3), p)));
     const fill = 1 - dug;
     W.backfill.visible = fill > 0.001;
     W.backfill.scale.y = Math.max(0.001, fill);
     W.spoil.children.forEach((m) => { if (!m.isMesh) { m.visible = fill < 0.3; return; } m.userData.s ??= m.scale.clone(); m.scale.copy(m.userData.s).multiplyScalar(1 - fill * 0.999); });
     W.spoil.visible = fill < 0.99;
     W.coil.visible = !still && dug > 0.6;
-    W.crewTrench.visible = still || dug > 0.7;
-    W.crewDrain.visible = !still && dug > 0.5;
+    crewIn(W.crewTrench, still ? 1 : smooth(0.72, 0.8, dug));
+    crewIn(W.crewDrain, still ? 0 : smooth(0.6, 0.68, dug));
     W.crewSettle.visible = !still && p > at(6, 0.25);
     W.crewVan.visible = still || (p > at(5, 0.44) && !W.crewDrain.visible);
 
