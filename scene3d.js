@@ -588,7 +588,7 @@ function start() {
       if (u5 > 0.565 || ci !== 5) dryUp(); // the valve is closed: whatever is still in the air is gone at once, however fast the visitor scrolls
       if (level > 0.05 && u5 > 0.565 && u5 < 0.8) { // the tray drains outside through its own pipe
         acc.tray += dt * 60 * level * rateK;
-        while (acc.tray > 1) { acc.tray--; emit(W.trayOut.clone().add(V3(0.05, 0, 0)).add(lifted), V3(0.2, -0.2, 0), { life: 1.2, g: 7, floor: 0.06, size: 0.012 * dropK, spread: 0.05 }); }
+        while (acc.tray > 1) { acc.tray--; emit(W.trayOut.clone().add(lifted), V3(0, -0.2, 0), { life: 1.2, g: 7, floor: 0.06, size: 0.012 * dropK, spread: 0.05 }); }
       }
     }
 

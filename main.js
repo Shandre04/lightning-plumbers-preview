@@ -68,7 +68,7 @@
     const openCase = (el) => {
       const btn = el.querySelector('button'), before = btn.getBoundingClientRect().top;
       cases.forEach((c) => { const on = c === el; c.classList.toggle('is-open', on); c.querySelector('button').setAttribute('aria-expanded', String(on)); });
-      el.querySelector('.case-p').append(compose);
+      el.querySelector('.door').before(compose); // calling comes first, the way to the full page after it
       write();
       // on phones the panel above closes as this one opens: keep the tapped line under the thumb
       const shift = btn.getBoundingClientRect().top - before;

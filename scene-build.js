@@ -30,7 +30,7 @@ export const COL = {
   asphalt: '#3a3e42', kerb: '#cfcbc2', plinth: '#a9a69f',
   wall: '#f3eee5', coping: '#d9d4ca', frame: '#3c4245', sill: '#c9c4ba',
   oak: '#b48a5e', oakDark: '#8a6643', linen: '#ebe7df', slate: '#5d6b75', stone: '#80868a', steel: '#aeb5b9',
-  navy: '#22304d', navyDark: '#161f33', green: '#2BA84A', mannequin: '#cdc4b6',
+  navy: '#22304d', navyDark: '#161f33', green: '#2BA84A',
   pine: '#d2ab7a', insulation: '#dccb9c', ceiling: '#e9e6e0',
   copper: '#c8804f', brass: '#c9a24e', chrome: '#d7dbde', pvc: '#d4d7d9', black: '#1b1d1f',
   leaf: '#3f5a3a', leaf2: '#4d6b43', trunk: '#5a4636',
@@ -88,57 +88,94 @@ function limb(b, a, c, r, col) {
   _q.setFromUnitVectors(_up, d.normalize());
   b.add(capsule(r, Math.max(0.01, len)), col, 'matte', new THREE.Matrix4().compose(a.clone().add(c).multiplyScalar(0.5), _q, V3(1, 1, 1)));
 }
-/** A crew member: a faceless mannequin in the navy uniform with the green chest mark. pose: stand | kneel | dig | hose | reach | climb */
-export function person(M, { pose = 'stand', torch = false, spanner = false } = {}) {
-  const b = new Batch();
-  const navy = COL.navy, head = COL.mannequin, boot = '#2a2b2d';
-  const g = new THREE.Group();
-  const kneel = pose === 'kneel';
-  const hip = kneel ? 0.5 : 0.88;
-  if (kneel) {
-    limb(b, V3(-0.1, 0.5, 0), V3(-0.1, 0.48, 0.4), 0.078, navy); limb(b, V3(-0.1, 0.48, 0.4), V3(-0.1, 0.07, 0.42), 0.07, navy);
-    limb(b, V3(0.1, 0.5, 0), V3(0.1, 0.08, 0.06), 0.078, navy); limb(b, V3(0.1, 0.08, 0.06), V3(0.1, 0.07, -0.38), 0.07, navy);
-    b.box(boot, -0.1, 0.035, 0.48, 0.12, 0.07, 0.22, 'matte');
-  } else {
-    const fwd = pose === 'dig' ? 0.16 : pose === 'climb' ? 0.1 : 0;
-    limb(b, V3(-0.1, hip, 0), V3(-0.1, 0.08, 0), 0.075, navy);
-    limb(b, V3(0.1, hip, 0), V3(0.1, 0.08, fwd), 0.075, navy);
-    b.box(boot, -0.1, 0.035, 0.04, 0.12, 0.07, 0.24, 'matte');
-    b.box(boot, 0.1, 0.035, fwd + 0.04, 0.12, 0.07, 0.24, 'matte');
-  }
-  const lean = pose === 'dig' ? 0.42 : pose === 'reach' ? 0.55 : kneel ? 0.12 : pose === 'hose' ? 0.18 : 0;
-  const torso = new THREE.Group();
-  const tb = new Batch();
-  tb.add(rbox(0.4, 0.58, 0.24, 0.1), navy, 'matte', T(0, 0.33, 0));
-  tb.box(COL.green, 0.1, 0.5, 0.122, 0.08, 0.05, 0.012, 'matte'); // chest mark: our crew accent
-  tb.add(UNIT.sphere, head, 'matte', T(0, 0.79, 0.01, 0, 0, 0, 0.11, 0.13, 0.115));
-  if (torch) { tb.mm('#1b1d1f', -0.115, 0.82, -0.1, 0.115, 0.85, 0.1, 'matte'); tb.box('#eef6ff', 0, 0.835, 0.12, 0.06, 0.04, 0.03, 'lamp'); }
-  const armPose = {
-    stand: [[0.12, 0, 0.1], [0.12, 0, -0.1]],
-    kneel: [[-0.9, 0, 0.12], [-0.9, 0, -0.12]],
-    dig: [[-1.1, 0, 0.25], [-0.7, 0, -0.25]],
-    hose: [[-0.9, 0, 0.2], [-0.5, 0, -0.15]],
-    reach: [[-1.3, 0, 0.1], [-1.3, 0, -0.1]],
-    climb: [[-0.55, 0, 0.62], [-0.55, 0, -0.62]],
-  }[pose];
-  [[-0.255, armPose[0]], [0.255, armPose[1]]].forEach(([x, r]) => {
-    const sh = V3(x, 0.57, 0);
-    const hand = V3(0, -0.55, 0).applyEuler(new THREE.Euler(r[0], r[1], r[2])).add(sh);
-    limb(tb, sh, hand, 0.055, navy);
-    tb.add(UNIT.sphere, head, 'matte', T(hand.x, hand.y, hand.z, 0, 0, 0, 0.05));
+/** The middle joint (elbow or knee) of a two-part limb from a to c, bent towards pole. c is pulled in if it is out of reach. */
+function joint(a, c, l1, l2, pole) {
+  const d = c.clone().sub(a), len = Math.min(d.length(), (l1 + l2) * 0.985);
+  d.normalize();
+  const end = a.clone().addScaledVector(d, len);
+  const k = (l1 * l1 - l2 * l2 + len * len) / (2 * len), h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
+  const side = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
+  return { mid: a.clone().addScaledVector(d, k).addScaledVector(side, h), end };
+}
+/** Torso turned on a lathe: waist, chest, shoulders, then in to the collar. */
+const torsoGeo = new THREE.LatheGeometry([[0, -0.02], [0.15, -0.02], [0.158, 0.05], [0.158, 0.16], [0.172, 0.28], [0.19, 0.4], [0.186, 0.48], [0.15, 0.545], [0.085, 0.585], [0, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 24);
+const domeGeo = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+const bootGeo = rbox(0.125, 0.11, 0.27, 0.045);
+/* Hands and feet per pose, in the body's own space (metres, facing +z), left then right. */
+const POSES = {
+  stand: { hip: 0.88, lean: 0.02, feet: [[-0.13, 0, 0.02], [0.14, 0, -0.03]], hands: [[-0.31, 0.86, 0.1], [0.31, 0.86, 0.08]] },
+  kneel: { hip: 0.5, lean: 0.2, hands: [[-0.17, 0.7, 0.5], [0.2, 0.7, 0.5]] },
+  dig: { hip: 0.82, lean: 0.46, feet: [[-0.15, 0, 0.24], [0.16, 0, -0.2]], shovel: [[0.14, 0.02, 0.8], [-0.12, 1.12, 0.36]] },
+  hose: { hip: 0.83, lean: 0.24, feet: [[-0.17, 0, 0.2], [0.17, 0, -0.16]], hands: [[-0.1, 0.86, 0.52], [0.15, 0.96, 0.3]] },
+  reach: { hip: 0.78, lean: 0.62, feet: [[-0.17, 0, 0.16], [0.17, 0, -0.14]], hands: [[-0.17, 0.62, 0.66], [0.17, 0.62, 0.66]] },
+  climb: { hip: 0.88, lean: 0.12, feet: [[-0.12, 0, 0.02], [0.12, 0.24, 0.12]], hands: [[-0.2, 1.12, 0.36], [0.2, 1.3, 0.36]] },
+};
+/** A crew member in the navy uniform: green cap, green chest mark, reflective band, gloves and boots. Bakes to one group. */
+export function person(M, { pose = 'stand', torch = false, spanner = false, skin = '#b07a55', hair = '#2a201a' } = {}) {
+  const b = new Batch(), P = POSES[pose];
+  const shirt = '#40598a', trousers = '#2a3957', belt = '#1b1f27', boot = '#4a3728', glove = '#c9b48c';
+  const v = (p) => V3(...p);
+
+  // legs: hip, knee, ankle, boot
+  const leg = (x, ankle, knee, toe = 0) => {
+    limb(b, V3(x, P.hip, 0), knee, 0.082, trousers);
+    limb(b, knee, ankle, 0.064, trousers);
+    b.add(bootGeo, boot, 'matte', T(ankle.x, ankle.y - 0.035, ankle.z + 0.05, toe));
+  };
+  if (pose === 'kneel') {
+    leg(-0.11, V3(-0.12, 0.09, 0.4), V3(-0.13, 0.5, 0.4));
+    leg(0.11, V3(0.12, 0.1, -0.36), V3(0.12, 0.09, 0.07), 1.1);
+  } else P.feet.forEach(([x, y, z], i) => {
+    const hx = i ? 0.09 : -0.09, j = joint(V3(hx, P.hip, 0), V3(x, y + 0.09, z), 0.42, 0.41, V3(x * 0.4, 0, 1));
+    leg(hx, j.end, j.mid);
   });
-  if (spanner) tb.box('#b9bfc2', 0.255, 0.1, 0.5, 0.03, 0.02, 0.2, 'metal');
-  if (pose === 'dig') {
-    tb.rod('#7a5a3a', V3(0, 0.2, 0.55), V3(0, 1.0, 0.25), 0.018);
-    tb.box('#9aa0a3', 0, 0.08, 0.6, 0.22, 0.26, 0.02, 'metal', -0.35);
+  b.add(UNIT.sphere, trousers, 'matte', T(0, P.hip + 0.01, 0, 0, 0, 0, 0.17, 0.12, 0.125));
+
+  // torso, neck and head share one leaning frame; the head lifts part of the way back up
+  const body = T(0, P.hip, 0, P.lean);
+  const put = (geo, col, key, m) => b.add(geo, col, key, body.clone().multiply(m));
+  put(torsoGeo, shirt, 'matte', T(0, 0.04, 0, 0, 0, 0, 1.06, 1, 0.7));
+  put(UNIT.cyl, belt, 'matte', T(0, 0.06, 0, 0, 0, 0, 0.172, 0.045, 0.116));
+  put(UNIT.cyl, '#d5dade', 'satin', T(0, 0.27, 0, 0, 0, 0, 0.183, 0.035, 0.122));       // reflective band
+  put(rbox(0.085, 0.055, 0.02, 0.008), COL.green, 'matte', T(0.085, 0.43, 0.121, -0.1)); // chest mark
+  put(UNIT.cyl, skin, 'matte', T(0, 0.645, 0.005, 0, 0, 0, 0.05, 0.11, 0.05));
+  put(new THREE.TorusGeometry(0.06, 0.02, 8, 18), shirt, 'matte', T(0, 0.615, 0.005, Math.PI / 2)); // collar
+  const headAt = body.clone().multiply(T(0, 0.7, 0.01, -P.lean * 0.45));
+  const hp = (geo, col, key, m) => b.add(geo, col, key, headAt.clone().multiply(m));
+  hp(UNIT.sphere, skin, 'matte', T(0, 0.085, 0.01, 0, 0, 0, 0.096, 0.122, 0.108));
+  hp(UNIT.sphere, skin, 'matte', T(0, 0.07, 0.118, 0, 0, 0, 0.016, 0.022, 0.02));       // nose
+  [-0.097, 0.097].forEach((x) => hp(UNIT.sphere, skin, 'matte', T(x, 0.075, 0, 0, 0, 0, 0.016, 0.03, 0.022))); // ears
+  hp(UNIT.sphere, hair, 'matte', T(0, 0.1, -0.016, 0, 0, 0, 0.101, 0.1, 0.103));
+  hp(domeGeo, COL.green, 'matte', T(0, 0.115, 0, -0.08, 0, 0, 0.112, 0.108, 0.122));     // cap and peak
+  hp(UNIT.cyl, COL.green, 'matte', T(0, 0.12, 0.105, 0.14, 0, 0, 0.085, 0.014, 0.095));
+  if (torch) {
+    hp(UNIT.cyl, '#1b1d1f', 'matte', T(0, 0.14, 0, -0.08, 0, 0, 0.114, 0.026, 0.124));
+    hp(rbox(0.06, 0.042, 0.035, 0.01), '#eef6ff', 'lamp', T(0, 0.152, 0.13));
   }
-  torso.add(tb.bake(M));
-  torso.position.y = hip;
-  torso.rotation.x = lean;
-  g.add(b.bake(M), torso);
+
+  // arms: short sleeve, bare forearm, glove
+  let hands = P.hands && P.hands.map(v);
+  if (P.shovel) {
+    const [tip, top] = P.shovel.map(v);
+    hands = [top.clone().lerp(tip, 0.03), top.clone().lerp(tip, 0.4)];
+    b.rod('#8a6643', top, tip.clone().lerp(top, 0.2), 0.018);
+    b.rod('#33383c', top.clone().add(V3(-0.06, 0, 0)), top.clone().add(V3(0.06, 0, 0)), 0.018);
+    const mid = tip.clone().lerp(top, 0.1), tilt = Math.atan2(tip.z - top.z, top.y - tip.y);
+    b.add(rbox(0.2, 0.28, 0.02, 0.009), '#9aa0a3', 'metal', T(mid.x, mid.y, mid.z, -tilt));
+  }
+  const held = hands.map((h, i) => {
+    const sx = i ? 1 : -1, sh = V3(sx * 0.19, 0.505, 0).applyMatrix4(body);
+    const j = joint(sh, h, 0.29, 0.27, V3(sx * 0.7, -0.6, -0.5));
+    limb(b, sh, j.mid, 0.058, shirt);
+    limb(b, j.mid, j.end, 0.04, skin);
+    b.add(UNIT.sphere, glove, 'matte', T(j.end.x, j.end.y, j.end.z, 0, 0, 0, 0.05, 0.052, 0.056));
+    return j.end;
+  });
+  if (spanner) b.box('#b9bfc2', held[1].x, held[1].y, held[1].z + 0.07, 0.03, 0.02, 0.22, 'metal');
+
+  const g = b.bake(M);
   g.scale.setScalar(0.85);
-  g.userData.head = V3(0, (hip + 0.83) * 0.85, 0.1);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData.hands = held;
   return g;
 }
 
@@ -241,7 +278,7 @@ function addTrusses(b, xs, R, key, y0) {
     const topY = 0.02 + cap - 0.09;
     if (topY < yBot + 0.22) continue;
     const zA = R.z0 + hw * ((yBot + 0.07) / h), zB = R.z1 - hw * ((yBot + 0.07) / h); // heels
-    member(x, zA - 0.12, yBot, zB + 0.12, yBot);         // bottom chord
+    member(x, zA, yBot, zB, yBot);                       // bottom chord, stopping short of the tiles
     if (cap >= h * 0.98) {
       member(x, R.z0 + 0.12, ry(R.z0 + 0.12), zc, ry(zc)); // top chords
       member(x, R.z1 - 0.12, ry(R.z1 - 0.12), zc, ry(zc));
@@ -758,10 +795,10 @@ export function buildWorld(M, tex) {
   fb.mm('#b9bfc2', GY.x - trayW / 2, gy0, gcz - trayL / 2 - 0.01, GY.x + trayW / 2, gy0 + 0.09, gcz - trayL / 2 + 0.01, 'metal');
   fb.mm('#b9bfc2', GY.x - trayW / 2, gy0, gcz + trayL / 2 - 0.01, GY.x + trayW / 2, gy0 + 0.09, gcz + trayL / 2 + 0.01, 'metal');
   [gcz - glen * 0.3, gcz + glen * 0.3].forEach((z) => fb.mm(COL.pine, GY.x - 0.24, gy0 + 0.012, z - 0.05, GY.x + 0.24, gy0 + 0.12 + 0.06, z + 0.05, 'matte'));
-  // tray drain: 50 mm PVC out through the eaves
-  const trayDrain = [V3(GY.x + 0.2, gy0 + 0.03, gcz + trayL / 2 - 0.05), V3(GY.x + 0.2, gy0 + 0.03, gcz + trayL / 2 + 0.25), V3(H.x1 + 0.35, gy0 + 0.03, gcz + trayL / 2 + 0.25)];
+  // tray drain: 50 mm PVC over the wall plate, under the tiles, then down out of the eaves (the tiles are only 100 mm above the wall there)
+  const trayDrain = [V3(GY.x + 0.2, gy0 + 0.03, gcz + trayL / 2 - 0.05), V3(GY.x + 0.2, gy0 + 0.03, gcz + trayL / 2 + 0.25), V3(3.5, gy0 + 0.03, gcz + trayL / 2 + 0.25), V3(3.8, TOP + 0.045, gcz + trayL / 2 + 0.25), V3(H.x1 + 0.13, TOP + 0.045, gcz + trayL / 2 + 0.25), V3(H.x1 + 0.13, TOP - 0.32, gcz + trayL / 2 + 0.25)];
   fb.add(tubeGeo(trayDrain, 0.03, 0.08), COL.pvc, 'satin');
-  W.trayOut = trayDrain[2].clone();
+  W.trayOut = trayDrain[trayDrain.length - 1].clone();
   const endZ = GY.z1 + 0.02;
   const pb = new Batch();
   const cu = (pts) => pb.add(tubeGeo(pts, 0.016, 0.05, 8), COL.copper, 'metal');
@@ -785,7 +822,7 @@ export function buildWorld(M, tex) {
   const tp = V3(GY.x - 0.17, gcy + 0.1, endZ + 0.03);
   pb.add(UNIT.cyl, COL.brass, 'metal', T(tp.x, tp.y, tp.z, Math.PI / 2, 0, 0, 0.04, 0.07, 0.04));
   fb.add(UNIT.box, '#c7cbcd', 'metal', T(tp.x - 0.05, tp.y + 0.05, tp.z + 0.02, 0, 0, 0.5, 0.012, 0.09, 0.02)); // lift lever
-  cu([V3(tp.x, tp.y, tp.z + 0.03), V3(tp.x, tp.y, tp.z + 0.12), V3(tp.x, gy0 + 0.5, tp.z + 0.12), V3(2.4, gy0 + 0.5, tp.z + 0.12), V3(H.x1 + 0.3, TOP + 0.08, tp.z + 0.12)]);
+  cu([V3(tp.x, tp.y, tp.z + 0.03), V3(tp.x, tp.y, tp.z + 0.12), V3(tp.x, gy0 + 0.5, tp.z + 0.12), V3(2.4, gy0 + 0.5, tp.z + 0.12), V3(3.8, TOP + 0.04, tp.z + 0.12), V3(H.x1 + 0.13, TOP + 0.04, tp.z + 0.12), V3(H.x1 + 0.13, TOP - 0.32, tp.z + 0.12)]);
   W.anchors.tp = tp.clone().add(V3(0, 0.05, 0.05));
   W.anchors.tray = V3(GY.x + 0.33, gy0 + 0.08, gcz + trayL / 2 - 0.12);
   // electrical isolator on the truss beside the geyser
@@ -904,18 +941,20 @@ export function buildWorld(M, tex) {
   W.anchors.van = V3(2.8, 1.4, 7.45);
 
   W.crewTrench = new THREE.Group();
-  const p1 = person(M, { pose: 'reach' }); p1.position.set(-5, TR.depth, 3.4); p1.rotation.y = 0.2;
-  const p2 = person(M, { pose: 'kneel' }); p2.position.set(-4.12, 0.035, 4.9); p2.rotation.y = -Math.PI / 2;
-  const p3 = person(M, { pose: 'dig' }); p3.position.set(-6.75, 0.035, 2.5); p3.rotation.y = 0.9;
+  const p1 = person(M, { pose: 'reach', skin: '#8a5a3e' }); p1.position.set(-5, TR.depth, 2.95); p1.rotation.y = 0.2;
+  const p2 = person(M, { pose: 'kneel', skin: '#c99872', hair: '#4a3526' }); p2.position.set(-4.12, 0.035, 4.9); p2.rotation.y = -Math.PI / 2;
+  const p3 = person(M, { pose: 'dig', skin: '#74492f' }); p3.position.set(-6.75, 0.035, 2.5); p3.rotation.y = 0.9;
   W.crewTrench.add(p1, p2, p3);
   root.add(W.crewTrench);
 
   W.crewDrain = new THREE.Group();
-  const p4 = person(M, { pose: 'hose' }); p4.position.set(7.0, 0.05, 1.45); p4.rotation.y = 0.6;
+  const p4 = person(M, { pose: 'hose', skin: '#a56d49' }); p4.position.set(7.05, 0.05, 1.45); p4.rotation.y = Math.atan2(D.x - 7.05, re - 1.45); // facing the rodding eye
   const jet = jetter(M); jet.position.set(6.3, 0.05, 2.1); jet.rotation.y = -0.4;
   W.crewDrain.add(p4, jet);
-  // hose from the reel into the rodding eye
-  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(6.35, 0.85, 2.1), V3(6.7, 0.25, 1.8), V3(7.2, 0.06, 1.2), V3(D.x - 0.05, 0.25, re + 0.05), V3(D.x, 0.15, re)]), 40, 0.02, 6), M.hose);
+  // hose from the reel, through both hands, into the rodding eye
+  p4.updateMatrix();
+  const [h1, h2] = p4.userData.hands.map((h) => h.clone().applyMatrix4(p4.matrix));
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(6.35, 0.85, 2.1), V3(6.55, 0.3, 1.75), V3(6.78, 0.4, 1.55), h2, h1, V3(D.x - 0.04, 0.42, re + 0.04), V3(D.x, 0.15, re)]), 60, 0.02, 6), M.hose);
   hose.castShadow = true;
   W.crewDrain.add(hose);
   root.add(W.crewDrain);
@@ -937,7 +976,7 @@ export function buildWorld(M, tex) {
   W.crewVan.visible = false;
   root.add(W.crewVan);
   W.crewSettle = new THREE.Group();
-  [[3.15, 5.55, -0.3], [3.75, 5.95, -1.2], [2.9, 6.2, 2.6]].forEach(([x, z, r]) => { const q = person(M, { pose: 'stand' }); q.position.set(x, 0.05, z); q.rotation.y = r; W.crewSettle.add(q); });
+  [[3.15, 5.55, -0.3], [3.75, 5.95, -1.2], [2.9, 6.2, 2.6]].forEach(([x, z, r]) => { const q = person(M, { pose: 'stand', skin: r > 0 ? '#74492f' : r < -1 ? '#c99872' : '#8a5a3e' }); q.position.set(x, 0.05, z); q.rotation.y = r; W.crewSettle.add(q); });
   W.crewSettle.visible = false;
   root.add(W.crewSettle);
 

@@ -559,7 +559,7 @@ html:not(.motion) .has-3d .tags{position:absolute;width:1px;height:1px;overflow:
 /* ================= intro, round 2: chapter captions, hotspot labels, fix beats ================= */
 /* the long scroll starts only once the 3D is really there (scene3d.js adds is-tall) */
 .motion .intro.has-3d{height:auto}
-.motion .intro.has-3d.is-tall{height:360svh}
+.motion .intro.has-3d.is-tall{height:520svh}
 /* a caption per chapter replaces the headline after the arrival; the title comes back for the settle */
 .ic-cap{display:none}
 .motion .has-3d .ic-cap{display:block;max-width:30ch;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .45s var(--ease-out),transform .55s var(--ease-out)}
@@ -902,7 +902,26 @@ html:not(.js) :is(.co-dot,.co-line,.beat,.tag-key){display:none}
 }
 /* the photo in the example chat is drawn: they have not sent one of a wet ceiling yet */
 .msg-pic{display:block;width:100%;height:auto;border-radius:8px;margin-bottom:6px}
-.case-more{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;font-size:16.5px;font-weight:500}
+/* the way through to each service's own page: the last section of every open service, below the call buttons */
+.door{display:grid;grid-template-columns:clamp(112px,34%,190px) minmax(0,1fr);margin-top:28px;overflow:hidden;background:#E9F3EB;border-radius:var(--r-card);color:var(--text);text-decoration:none;transition:background-color .2s ease;-webkit-tap-highlight-color:transparent}
+.door img{width:100%;height:100%;min-height:176px;contain:size;aspect-ratio:auto;object-fit:cover;background:var(--raised)}
+.door img[src*="page-"]{mix-blend-mode:multiply;background:none} /* drawings and lists take the section's tint */
+@media (max-width:359px){.door{grid-template-columns:1fr}.door img{height:140px;min-height:0}}
+.door-in{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:20px 22px}
+.door b{font-size:21px;font-weight:500;line-height:1.2;letter-spacing:-.015em;text-wrap:balance}
+.door-d{margin-top:6px;font-size:16px;line-height:1.45;color:var(--text-2);text-wrap:pretty}
+.door-go{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:16.5px;font-weight:600;color:var(--green-ink)}
+.door-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--ease-out)}
+.door:hover{color:var(--text)}
+.door:active{background:#D3E8D8}
+.door:focus-visible{outline:3px solid var(--green-ink);outline-offset:3px}
+@media (hover:hover){.door:hover{background:#DDEFE2}.door:hover .door-go svg{transform:translateX(4px)}}
+@media (min-width:900px){
+  /* on the desktop card it runs edge to edge along the bottom */
+  .js .case-p{--pad:clamp(28px,3vw,44px);display:flex;flex-direction:column}
+  .js .door{margin:auto calc(var(--pad) * -1) calc(var(--pad) * -1);border-radius:0 0 calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px)}
+  .js .compose{margin-bottom:var(--pad)}
+}
 .foot-serv{display:grid;grid-template-columns:repeat(2,max-content);gap:0 32px;list-style:none;margin:0;padding:0}
 .foot-serv a{font-size:15px;text-decoration:none}
 .foot-serv a:hover{text-decoration:underline}
