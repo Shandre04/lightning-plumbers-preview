@@ -18,7 +18,9 @@ export function createWords(root, T) {
     // the question. It is there from the first moment, white on the night, and the bolt knocks it down.
     put(ask, "color", t < T.cut - 0.02 ? "#fff" : "");
     const fall = prog(t, T.cut + 0.05, T.cut + 0.55) ** 3; show(ask, t < T.cut + 0.55);
-    askParts.forEach((el, i) => put(el, "transform", fall ? `translate(${u([-70, 90][i] * fall)}, ${u((+el.dataset.fall + below) * fall)}) rotate(${([-12, 9][i] * fall).toFixed(2)}deg)` : "none"));
+    askParts.forEach((el, i) => put(el, "transform", fall ? i ? `translateY(${u(+el.dataset.fall * fall)})` : `translate(${u(-70 * fall)}, ${u((+el.dataset.fall + below) * fall)}) rotate(${(-12 * fall).toFixed(2)}deg)` : "none"));
+
+    put(askParts[1], "opacity", (1 - prog(t, T.cut + 0.12, T.cut + 0.38)).toFixed(3)); // gone before it reaches the Call button
 
     // two halves, split along the bolt's own slant, close on each other and later part again
     show(off, t >= T.cut + 0.5 && t < T.crane + 0.4);

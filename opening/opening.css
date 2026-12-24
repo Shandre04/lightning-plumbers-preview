@@ -19,7 +19,7 @@
    margins; past that the drawing carries on beyond the frame. --u is one of the film's own units. Sized on the small
    viewport, so a phone's address bar sliding away doesn't move the picture. */
 .op-fit{position:absolute;top:0;left:0;width:100%;height:100vh;height:100svh;container-type:size}
-.op-frame{--ratio:calc(16 / 9);--trim-x:.9;--trim-y:.88;--units:1920;
+.op-frame{--ratio:calc(16 / 9);--trim-x:.95;--trim-y:.88;--units:1920;
   --w:min(max(100cqw,100cqh * var(--ratio)),100cqw / var(--trim-x),100cqh * var(--ratio) / var(--trim-y));--u:calc(var(--w) / var(--units));
   position:absolute;left:calc((100cqw - var(--w)) / 2);top:calc((100cqh - var(--w) / var(--ratio)) / 2);width:var(--w);height:calc(var(--w) / var(--ratio));color:var(--text)}
 
@@ -47,12 +47,12 @@
 .op-num{position:absolute;left:0;right:0;top:calc(720 * var(--u));font:800 calc(104 * var(--u))/1.1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text)}
 .op-foot{position:absolute;left:0;right:0;top:calc(868 * var(--u));font:400 calc(34 * var(--u))/1.35 var(--sans);color:var(--text-2)}
 @media (max-aspect-ratio:4/5){
-  .op-frame{--ratio:calc(9 / 16);--trim-x:.94;--trim-y:.8;--units:1080}
+  .op-frame{--ratio:calc(9 / 16);--trim-x:.94;--trim-y:.88;--units:1080}
   .op-t{font-size:calc(224 * var(--u))}
   .op-ask__a{left:calc(80 * var(--u));top:calc(236 * var(--u))}
   .op-ask__b{right:calc(84 * var(--u));left:auto;top:calc(1396 * var(--u));font-size:calc(168 * var(--u))}
   .op-off{left:calc(80 * var(--u));top:calc(360 * var(--u));font-size:calc(222 * var(--u))}
-  .op-back{left:calc(80 * var(--u));top:calc(120 * var(--u));font-size:calc(92 * var(--u))}
+  .op-back{left:calc(80 * var(--u));top:max(64 * var(--u),(var(--w) / var(--ratio) - 100cqh) / 2 + 36 * var(--u));font-size:calc(92 * var(--u))}
   .op-back > span + span{font-size:calc(154 * var(--u))}
   .op-name{top:calc(1010 * var(--u));font-size:calc(74 * var(--u))}
   .op-num{top:calc(1180 * var(--u));font-size:calc(142 * var(--u))}
@@ -61,9 +61,10 @@
 }
 
 /* The film ends on their logo. These are the page's own two pieces, laid exactly over it, on their way to the top bar. */
-.is-landing .op-canvas,.is-landing .op-name{visibility:hidden}
+.is-landing .op-canvas,.is-landing :is(.op-name,.op-num){visibility:hidden}
 .is-landing .op-logo{display:block;position:absolute;inset:0}
-.op-logo .mark,.op-logo .word{position:absolute;transform-origin:0 0;animation:none}
+.op-logo :is(.mark,.word,.op-fly){position:absolute;transform-origin:0 0;animation:none}
+.op-fly{font:800 1px/1.1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;color:var(--text)}
 
 /* Someone with water on the floor should never have to watch a film: calling and skipping are always one tap away. */
 .op-ui{position:fixed;inset:0;pointer-events:none}
@@ -96,6 +97,7 @@ html:not(.is-ready) .op-ui{display:none} /* not before they work */
   .op-stem{height:18px}
   .op-stem::after{--fall:16px}
 }
+@media (max-width:639px) and (max-height:680px){.op-stem{display:none}} /* no room for it under the question */
 
 /* The page around it. The top bar is held where it will end up, so it doesn't ride up with the hero, and the logo in it
    waits for the film's own to arrive. */

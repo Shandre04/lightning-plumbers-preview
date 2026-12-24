@@ -11,10 +11,11 @@ import { createWords } from "./words.js";
 
 // How scrolling turns into film: [screens scrolled, seconds into the film]. More screens between two moments
 // makes that part slower under the finger. The total has to match the height of .opening in opening.css.
-const PACE = [[0, 0.55], [0.55, 1.5], [0.75, 1.68], [1.1, 2.4], [1.55, 3.4], [1.9, 4.4], [2.3, 5.4], [2.4, 5.55], [2.95, 6.8], [3.35, 7.4], [3.75, 8.2], [4.1, 9], [4.7, 10.3], [5.2, 11.15], [5.35, 11.58], [5.65, 12.35], [5.88, T.still], [6, T.still]];
-const FILM = PACE[PACE.length - 1][0], LANDING = 0.7, TOTAL = FILM + LANDING;
+const PACE = [[0, 0.55], [0.55, 1.5], [0.75, 1.68], [1.1, 2.4], [1.5, 3.4], [1.8, 4.4], [2.15, 5.4], [2.28, 5.6], [2.8, 6.8], [3.25, 7.4], [3.75, 8.2], [4.2, 9.1], [4.75, 10.3], [5.12, 11.15], [5.28, 11.58], [5.53, 12.35], [5.78, T.still], [6, T.still]];
+const FILM = PACE[PACE.length - 1][0], LANDING = 0.7, TOTAL = FILM + LANDING, LANDING_MS = 1000;
 const FOLLOW = 95; // milliseconds: the film eases after the scroll, so a clicky mouse wheel still looks smooth
 const WAKE = 1100; // milliseconds: on arrival the water comes up to pressure by itself
+const SETTLED = 3.3; // seconds into the film: once the bolt has struck, the water falls and "Water off." arrives by themselves, up to here
 const PATIENCE = 20000; // milliseconds: with nobody touching anything, the water and the crew come to rest
 
 // Where the logo sits in the last frame, in the film's own units: middle, centre of the mark, its size.
@@ -26,13 +27,13 @@ const timeAt = (screens) => { let i = 1; while (i < PACE.length - 1 && screens >
 export function start() {
   const html = document.documentElement, get = (s) => document.querySelector(s);
   const track = get(".opening"), stage = get(".op-stage"), canvas = get(".op-canvas"), frame = get(".op-frame"), cover = get(".op-cover"), skipper = get(".op-skip"), call = get(".op-call");
-  const top = get(".top"), concept = get(".concept"), mark = get(".op-logo .mark"), word = get(".op-logo .word"), number = get(".op-num");
+  const top = get(".top"), concept = get(".concept"), mark = get(".op-logo .mark"), word = get(".op-logo .word"), flying = get(".op-fly"), number = get(".op-num");
   const upright = matchMedia("(max-aspect-ratio: 4/5)");
 
   const pen = new Pen(canvas); // throws when the browser can't: the page then opens without the film
   const words = createWords(frame, T);
   let film, tall = null, k = 1, x = 0, y = 0, below = 0;
-  let length = 1, at = 0, moment = -1, live = 0, running = false, before = 0, born = 0, touched = 0, landed = false, skipping = false, landing = [];
+  let length = 1, at = 0, moment = -1, shown = 0, live = 0, running = false, before = 0, born = 0, touched = 0, landed = false, skipping = false, landing = [];
 
   function layout() {
     if (tall !== upright.matches) { tall = upright.matches; film = createFilm(pen, LETTERS, HALVES, tall); }
@@ -61,25 +62,32 @@ export function start() {
     const curve = "cubic-bezier(0.77, 0, 0.175, 1)";
     const run = (el, frames, delay, duration, easing = "ease-out") => { const a = el.animate(frames, { delay, duration, easing, fill: "both" }); a.pause(); landing.push(a); };
     const carry = (piece, home, delay) => { const a = piece.getBoundingClientRect(), b = top.querySelector(home).getBoundingClientRect(), z = b.width / a.width; run(piece, [{ transform: "none" }, { transform: `translate(${b.left - a.left}px, ${b.top + b.height / 2 - (a.top + (a.height * z) / 2)}px) scale(${z})` }], delay, 560, curve); };
-    // The logo is home before the page shows through, so the two never sit on top of each other wherever the scroll stops.
     carry(mark, ".brand .mark", 40); carry(word, ".brand .word", 110); // the mark leads, so the word never crosses it
-    run(skipper, [{ opacity: 1 }, { opacity: 0 }], 0, 160); run(frame, [{ opacity: 1 }, { opacity: 0 }], 0, 220); run(cover, [{ opacity: 1 }, { opacity: 0 }], 540, 420);
-    run(call, [{ opacity: 1 }, { opacity: 0 }], 880, 120); // there is a way to call at every moment: this one stays until the page's own works
+    { // the number the last drop left goes into the Call button, which is there already, before the page shows through
+      const a = number.getBoundingClientRect(), b = call.getBoundingClientRect(), f = parseFloat(getComputedStyle(number).fontSize), z = 17 / f;
+      Object.assign(flying.style, { left: `${a.left}px`, width: `${a.width}px`, top: `${a.top}px`, fontSize: `${f}px` });
+      run(flying, [{ transform: "none" }, { transform: `translate(${b.left + b.width / 2 - (a.left + (a.width * z) / 2)}px, ${b.top + b.height / 2 - (a.top + (a.height * z) / 2)}px) scale(${z})` }], 0, 330, curve);
+      run(flying, [{ opacity: 1 }, { opacity: 0 }], 270, 60);
+    }
+    run(skipper, [{ opacity: 1 }, { opacity: 0 }], 0, 160); run(frame, [{ opacity: 1 }, { opacity: 0 }], 0, 220); run(cover, [{ opacity: 1 }, { opacity: 0 }], 290, 330);
+    run(call, [{ opacity: 1 }, { opacity: 0 }], 620, 120); // there is a way to call at every moment: this one stays until the page's own works
   }
-  const LANDING_MS = 1000;
 
   function paint(now, dt) {
     const screens = (at / length) * TOTAL, p = clamp((screens - FILM) / LANDING), done = at >= length - 0.5;
     if (done && landed) return false;
     if (done !== landed) { landed = done; html.classList.toggle("is-landed", done); dispatchEvent(new Event("opening")); }
-    html.classList.toggle("is-landing", p > 0); stage.classList.toggle("is-clear", p > 0.88); stage.classList.toggle("is-moving", screens > 0.08);
+    html.classList.toggle("is-landing", p > 0); stage.classList.toggle("is-clear", p > 0.62); stage.classList.toggle("is-moving", screens > 0.08);
     if (p > 0.5 || done) html.classList.add("is-revealed"); // the hero makes its own entrance, once
     if (p > 0 && !landing.length) buildLanding();
     landing.forEach((a) => (a.currentTime = p * LANDING_MS));
     if (p > 0) return false;
-    const t = timeAt(screens) - PACE[0][1] * (1 - clamp((now - born) / WAKE)) ** 3, alive = film.alive(t);
+    const want = timeAt(screens) - PACE[0][1] * (1 - clamp((now - born) / WAKE)) ** 3;
+    if (want >= T.cut && want < SETTLED) shown = Math.min(SETTLED, Math.max(shown, want) + dt / 1000); // water can't hang in the air
+    else shown = want < T.cut && shown > T.cut ? Math.max(want, Math.min(SETTLED, shown) - dt / 200) : want;
+    const t = shown, falling = t !== want && t < SETTLED, alive = film.alive(t);
     if (alive) live += (dt / 1000) * clamp((touched + PATIENCE - now) / 1500);
-    const moving = alive && now < touched + PATIENCE;
+    const moving = falling || (alive && now < touched + PATIENCE);
     if (t === moment && !moving) return false;
     if (t !== moment) words(t, below);
     moment = t; film.draw(t, k, x, y, live); return moving;

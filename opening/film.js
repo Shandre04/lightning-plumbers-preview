@@ -5,14 +5,14 @@
 // lights everything up. A spanner turns the nut; we pull out of it and it sits on a new geyser, in a roof that is cut
 // open for us (house.js). The hot water runs down to the bathroom tap, and that tap becomes the one in their logo. Its
 // last drop falls and leaves the phone number.
-import { TAU, C, clamp, lerp, prog, smooth, E, hash, norm, noise, Camera, tube, drop, strokePart } from "./core.js";
-import { G, buildWord, buildBurst, fly, buildPuddles } from "./world.js";
+import { TAU, C, clamp, lerp, prog, smooth, E, hash, noise, Camera, tube, drop, strokePart } from "./core.js";
+import { G, buildWord, buildBurst, fly } from "./world.js";
 import { createHouse } from "./house.js";
 
 // Every moment in the film, in seconds.
 export const T = {
   growEnd: 1.25, cut: 1.62, sink: 2.55, crane: 3.45, craneEnd: 4.4, lock: [4.72, 5.02, 5.32],
-  out: 5.55, set: 6.8, outEnd: 7, run: 7.4, flow: 8.2, words: 8.35, in: 10.3, off: 11.1, inEnd: 11.5, align: 11.5, solid: 11.58, last: 11.75, land: 12.35, still: 13.7,
+  out: 5.55, set: 6.8, outEnd: 7, run: 7.4, flow: 8.2, words: 8.35, rest: 9.2, in: 10.3, off: 10.5, inEnd: 11.5, align: 11.5, solid: 11.58, last: 11.75, land: 12.35, still: 13.7,
 };
 // The frame the film was composed in. Everything here and in words.js is measured in it.
 export const FRAME = { wide: { W: 1920, H: 1080 }, tall: { W: 1080, H: 1920 } };
@@ -20,6 +20,7 @@ export const FRAME = { wide: { W: 1920, H: 1080 }, tall: { W: 1080, H: 1920 } };
 const SIZE = 460, HC = 100, R = 36, NUT = 62, ARM = 104, TOP = 232, JOIN = 132; // the Y-piece: joint, pipe, nut, reach, height, fork
 const DAY = [[C.ink, "#2c322f"], [C.char, "#4b5154"], [C.w3, "#75827c"], [C.w1, "#a3afa9"], [C.w2, "#d2dad5"]];
 const NIGHT = [["#ffffff", "#cfe6d6"], ["#dcebe0", "#a9cdb5"], ["#a9cdb5", "#7fb591"], ["#7fb591", "#5c9a72"], [C.pale, C.green]];
+const SPENT = [["#8c9a94", "#a3afa9"], ["#a3afa9", "#b9c4be"], ["#b9c4be", "#d2dad5"], ["#c6cfca", "#dbe2de"], ["#d2dad5", "#e4e9e6"]]; // what is left once it is off: pale and quiet
 const K = 7.2; // the logo: units for each of its own 47 parts
 const mixHex = (a, b, k) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), m = (s) => Math.round(lerp((p >> s) & 255, (q >> s) & 255, k)); return `#${((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1)}`; };
 
@@ -30,7 +31,7 @@ export function createFilm(pen, glyphs, halves, tall) {
   // ---- build the world
   const word = buildWord(glyphs, SIZE), X = word.X;
   const ends = [[X - ARM, TOP, 0], [X + ARM, TOP, 0]];
-  const burst = buildBurst(ends), puddles = buildPuddles(X);
+  const burst = buildBurst(ends);
   // ---- camera moves: each eases from wherever the last one left it
   const START = tall ? { x: 0, y: 560, z: 0, az: 0, el: 0, lz: Math.log(0.63) } : { x: 0, y: 262, z: 0, az: 0, el: 0, lz: 0 };
   const MOVES = [
@@ -78,7 +79,7 @@ export function createFilm(pen, glyphs, halves, tall) {
   function pool(t, live, lag, col, alpha) {
     if (level(t) < 0.6) return; const v = cam.view, n = 90, c = pen.ink(col, alpha), y0 = cam.p(0, 0, 0)[1], line = []; let px = 0, py = 0;
     for (let i = 0; i <= n; i++) { const sx = v.l - 20 + ((v.r - v.l + 40) * i) / n, wx = cam.tx + (sx - W / 2 - 0) / cam.zoom, y = Math.min(y0, cam.p(wx, surface(wx, t, live, lag), 0)[1]); if (i) { pen.tri(px, py, sx, y, sx, y0, c); pen.tri(px, py, sx, y0, px, y0, c); } px = sx; py = y; line.push(sx, y); }
-    if (!lag) pen.line(line, 3.2 * cam.zoom, ink); else pen.line(line, 2 * cam.zoom, carved);
+    if (!lag) pen.line(line, 3.2 * cam.zoom, after(t) > 0 ? water[0][0] : ink); else pen.line(line, 2 * cam.zoom, carved);
   }
   function streams(t, live) {
     const p = press(Math.min(t, T.cut)), s = after(t);
@@ -132,11 +133,11 @@ export function createFilm(pen, glyphs, halves, tall) {
   }
   function letters(t, live) {
     for (const l of word.letters) {
-      const dir = Math.sign(l.cx - X), d = Math.abs(l.cx - X), u = after(t) - d / 1500; // the wave reaches the near letters first and carries each one off
+      const dir = Math.sign(l.cx - X), d = Math.abs(l.cx - X), u = after(t); // the wave carries them all off together, the outer ones furthest, so they never pile up
       if (u <= 0) { const k = clamp(t / T.cut) * (t < T.cut ? 1 : 0); pen.save(); const p = cam.p(l.cx, 0, 0); pen.translate(p[0], p[1]); pen.rotate(0.008 * k * Math.sin(live * 31 + d)); pen.translate(-p[0], -p[1]); glyph(l); pen.restore(); continue; }
-      const off = dir * (260 * u + 1150 * u * u); if (Math.abs(l.cx + off) * cam.zoom > W * 1.6) continue;
+      const off = dir * (260 * u + 1150 * u * u) * Math.max(0.8, d / 300); if (Math.abs(l.cx + off) * cam.zoom > W * 1.6) continue;
       const p = cam.p(l.cx, 60, 0), rise = 46 * Math.sin(Math.min(Math.PI, u * 4.2)) - 60 * E.in2(clamp(u - 0.5));
-      pen.save(); pen.translate(p[0] + off * cam.zoom, p[1] - rise * cam.zoom); pen.rotate(dir * (0.42 * Math.sin(Math.min(1.9, u * 2.6)))); pen.translate(-p[0], -p[1]); glyph(l); pen.restore();
+      pen.save(); pen.translate(p[0] + off * cam.zoom, p[1] - rise * cam.zoom); pen.rotate(dir * (0.2 * Math.sin(Math.min(1.9, u * 2.6)))); pen.translate(-p[0], -p[1]); glyph(l); pen.restore();
     }
   }
 
@@ -167,15 +168,17 @@ export function createFilm(pen, glyphs, halves, tall) {
   const turned = (t) => { let a = 0; T.lock.forEach((tl) => (a += (TAU / 9) * E.back(prog(t, tl - 0.15, tl + 0.08)))); return a; }; // three clicks of a spanner
   const HOLE = [["#aab5af", 1], ["#7d8a84", .72], ["#56625d", .5], [C.char, .34], ["#232826", .22], [C.ink, .13]];
   function stump(t, Z = 1, face = 1) {
+    const open = 1 - E.io3(prog(t, T.lock[2] + 0.01, T.lock[2] + 0.13)); // tight: the pipe is closed, and the nut is their badge
     if (Z < 40) {
       const low = cam.el < 0.05, th = turned(t), wall = slab(CIRC, R, low ? -30 : 0, 52, Z, ink);
       if (wall && cam.el < 1.2) for (let j = 0; j < 5; j++) { const a = -Math.PI / 2 + [-0.95, -0.66, 0.5, 0.75, 1.1][j] - 0, q = [0.1, 0.3, 0.2, 0.45, 0.1][j], x = Math.cos(a - cam.az), z = -Math.sin(a - cam.az), p = cam.p(X + x * R * Z, 52 * q, z * R * Z), b = cam.p(X + x * R * Z, 50, z * R * Z); pen.line([p[0], p[1], b[0], b[1]], Math.max(0.8, 1.9 * cam.zoom), carved); }
       const nut = slab(HEX, NUT, 46, 88, Z, ink, th);
       if (nut) nut.A.forEach((p, i) => { const q = nut.B[i], c = [0, 0].map((_, k) => nut.A.reduce((s, v) => s + v[k], 0) / 6); if (cam.el < 1.3 && (p[1] > c[1] - 1 || cam.el < 0.05)) pen.line([lerp(p[0], q[0], 0.14), lerp(p[1], q[1], 0.14), lerp(p[0], q[0], 0.86), lerp(p[1], q[1], 0.86)], Math.max(0.8, 2.2 * cam.zoom), carved); });
       if (face) nutFace(t, Z, th);
-      slab(CIRC, R, 80, HC, Z, ink);
+      slab(CIRC, R * open, 80, HC, Z, ink);
     }
-    if (face) hole(Z);
+    if (face && open > 0.01) hole(Z, open);
+    if (face && open < 1) { const c = cam.p(X, 88, 0), k = E.back(prog(t, T.lock[2] + 0.1, T.out + 0.03)); if (k > 0) tapMark(c[0], c[1], ((NUT * 0.93) / 20.8) * c[2] * k); }
   }
   function nutFace(t, Z, th) { // seen from above: the nut's ring turns green and splits, like the logo
     const y = 88, g = E.out3(prog(t, T.lock[2], T.lock[2] + 0.16)), gap = 0.2 * E.back(prog(t, T.lock[2] - 0.02, T.lock[2] + 0.18)), w = Math.max(1, 2 * cam.zoom * Math.sqrt(Z)), at = (a, r) => { const b = Math.abs(((((a - th - Math.PI / 6) % (TAU / 6)) + TAU / 6) % (TAU / 6)) - TAU / 12), k = Math.cos(TAU / 12) / Math.cos(b); return cam.p(X + Math.cos(a) * r * k * Z, y, Math.sin(a) * r * k * Z); };
@@ -188,9 +191,9 @@ export function createFilm(pen, glyphs, halves, tall) {
     if (g < 0.98) for (let i = 0; i < 6; i++) { const a = th + Math.PI / 6 + (i / 6) * TAU, p = at(a, NUT * 0.72), q = at(a, NUT * 0.92); pen.line([p[0], p[1], q[0], q[1]], w * (1 - g), C.ink); }
   }
   const ring = (r, y = HC) => CIRC.map(([a, b]) => cam.p(X + a * r, y, b * r));
-  function hole(Z) { // looking down the pipe: its wall in steps of grey, darker the deeper it goes
-    if (Z < 40) { const lip = ring(R * 0.97 * Z); fillPoly(lip, C.paper); }
-    const discs = HOLE.map(([col, f], j) => { const r = R * 0.8 * Z * f ** (1 + 1.15 * Math.log10(Z)); return r * cam.zoom < 0.6 ? null : { col, r, pts: ring(r), j }; });
+  function hole(Z, open = 1) { // looking down the pipe: its wall in steps of grey, darker the deeper it goes
+    if (Z < 40) { const lip = ring(R * 0.97 * Z * open); fillPoly(lip, C.paper); }
+    const discs = HOLE.map(([col, f], j) => { const r = R * 0.8 * open * Z * f ** (1 + 1.15 * Math.log10(Z)); return r * cam.zoom < 0.6 ? null : { col, r, pts: ring(r), j }; });
     let from = 0; discs.forEach((d, j) => { if (d && Z > 8 && fills(d.pts)) from = j; });
     discs.forEach((d, j) => { if (!d || j < from) return; if (Z > 8 && j === from && fills(d.pts)) wash(d.col); else { fillPoly(d.pts, d.col); if (j === 2) strokePoly(d.pts, Math.min(26, d.r * cam.zoom * 0.05), C.green); else if (j < 4) strokePoly(d.pts, Math.min(14, d.r * cam.zoom * 0.025), C.ink); } });
   }
@@ -208,24 +211,15 @@ export function createFilm(pen, glyphs, halves, tall) {
     shape([[286, -20], [286, 20], [300, -23], [300, 23], [620, -25], [620, 25], [640, -18], [640, 18]], C.green); shape([[300, 4], [300, 23], [620, 4], [620, 25]], C.deep);
     cut(back.slice(9, 34), 1.5, C.paper); cut(back.slice(46, 60), 1.5, C.paper); cut([[140, -9], [284, -8]], 1.8, C.paper); cut([[166, 8], [250, 8]], 1.1, C.w1); for (let i = 0; i < 6; i++) cut([[340 + i * 40, -17], [350 + i * 40, 17]], 2.2, "#0b3f1f");
   }
-  function floor(t, Z = 1) { // wet patches, once the water is off. They dry while the spanner works.
-    if (cam.el < 0.03) return;
-    for (const p of puddles) {
-      const k = E.out3(prog(t, T.cut + 0.5 + p.t * 0.9, T.cut + 0.9 + p.t * 0.9)) * (1 - E.io3(prog(t, T.lock[0] - 0.3 + p.t * 0.4, T.lock[2] - 0.05 + p.t * 0.2))); if (k <= 0) continue;
-      const at = (f, ox = 0) => Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * TAU, r = p.r * f * k * (1 + 0.16 * Math.sin(2 * a + p.seed) + 0.09 * Math.sin(3 * a + p.seed * 2)); return cam.p(X + (p.x - X + Math.cos(a) * r + ox) * Z, 0, (p.z + Math.sin(a) * r + ox) * Z); }), o = at(1); if (o.some((q) => q[2] <= 0)) continue;
-      const c = DAY[Math.floor(p.c * 4.999)]; fillPoly(o, c[0]); if (p.r > 9) fillPoly(at(0.62, p.r * 0.16), c[1]);
-      if (p.r > 15) { const g = at(0.8); pen.line([g[11][0], g[11][1], g[12][0], g[12][1], g[13][0], g[13][1], g[14][0], g[14][1]], Math.max(1, p.r * 0.09 * cam.zoom), C.paper); }
-    }
-  }
   // the same nut, seen from above, as part of the drawing of the house
   function nutAt(p, k) {
     cam = above; cam.set(camera(T.craneEnd)); const c = cam.p(X, 88, 0); pen.save(); pen.translate(p[0], p[1]); pen.scaleBy(k); pen.translate(-c[0], -c[1]);
     stump(T.outEnd, 1, 1); pen.restore(); cam = main;
   }
-  const apart = (t) => 46 * (1 - E.ioS(prog(t, T.in + 0.35, T.align + 0.08))); // how far the logo's halves still have to come
+  const apart = (t) => 10 * (1 - E.ioS(prog(t, T.in + 0.65, T.align))); // how far the logo's halves still have to come
   function dawn(t) { // paper opens out from behind the tap, in the logo's own shape
     const k = prog(t, T.in + 0.4, T.inEnd - 0.05); if (k <= 0) return; const v = cam.view; if (k >= 1) { wash(C.paper); return; }
-    const c = house.tapAt(), r = E.in2(k) * Math.hypot(v.r - v.l, v.b - v.t) * 1.1; fillPoly(HEX.map(([a, b]) => [c[0] + b * r, c[1] + a * r]), C.paper);
+    const c = house.tapAt(), r = E.in2(k) * Math.hypot(v.r - v.l, v.b - v.t) * 1.1; fillPoly(HEX.map(([a, b]) => [c[0] + a * r, c[1] + b * r]), C.paper);
   }
   // their mark, drawn solid. x, y: its middle on screen. m: pixels for each of its parts. open: how far its halves are apart
   const part = (x, y, m, a, b) => [x + (a - 24.5) * m, y + (b - 25.5) * m];
@@ -233,14 +227,15 @@ export function createFilm(pen, glyphs, halves, tall) {
     for (const h of halves) { const c = pen.ink(h.c ? C.deep : C.green), s = (h.c ? 1 : -1) * open * m, q = []; for (let i = 0; i < h.v.length; i += 2) { const p = part(x, y, m, h.v[i], h.v[i + 1]); q.push([p[0] + s * 4.7, p[1] + s * 2.1]); } for (let i = 0; i < h.t.length; i += 3) pen.tri(...q[h.t[i]], ...q[h.t[i + 1]], ...q[h.t[i + 2]], c); }
   }
   const BEND = [[33.6, 24.7], [21.5, 24.7]]; for (let i = 1; i <= 8; i++) { const u = i / 8, q = 1 - u; BEND.push([q * q * 21.5 + 2 * q * u * 16.2 + u * u * 16.2, q * q * 24.7 + 2 * q * u * 24.7 + u * u * 33]); }
-  function tapMark(x, y, m) {
+  function tapMark(x, y, m, turn = 0) {
+    const w = 3.55 * Math.cos(turn);
     const P = (a, b) => part(x, y, m, a, b), L = (pts, w, col) => pen.line(pts.flatMap(([a, b]) => P(a, b)), w * m, col);
-    L(BEND, 3.7, C.green); L([[35.7, 22], [35.7, 27.4]], 1.8, C.deep); L([[13.7, 35.3], [19.1, 35.3]], 1.8, C.deep); L([[22.5, 18.4], [29.5, 18.4]], 1.1, C.deep); L([[26, 18.4], [26, 21.8]], 1.1, C.deep);
-    for (const a of [22.5, 29.6]) disc(...P(a, 18.4), 1.4 * m, C.deep); fillPoly([[24.4, 27.4], [28, 27.4], [27.4, 28.7], [26.2, 29.2], [25, 28.7]].map(([a, b]) => P(a, b)), C.deep);
+    L(BEND, 3.7, C.green); L([[35.7, 22], [35.7, 27.4]], 1.8, C.deep); L([[13.7, 35.3], [19.1, 35.3]], 1.8, C.deep); L([[26 - w, 18.4], [26 + w, 18.4]], 1.1, C.deep); L([[26, 18.4], [26, 21.8]], 1.1, C.deep);
+    for (const a of [26 - w, 26 + w]) disc(...P(a, 18.4), 1.4 * m, C.deep); fillPoly([[24.4, 27.4], [28, 27.4], [27.4, 28.7], [26.2, 29.2], [25, 28.7]].map(([a, b]) => P(a, b)), C.deep);
   }
   let lands = [960, 760];
   function mark(t) { // it sits on the house's own tap, and the camera brings that to the middle
-    const [x0, y0, m] = house.tapAt(); halfMarks(x0, y0, m, apart(t)); tapMark(x0, y0, m);
+    const [x0, y0, m] = house.tapAt(); pen.globalAlpha = prog(t, T.in + 0.72, T.in + 0.95); halfMarks(x0, y0, m, apart(t)); pen.globalAlpha = 1; tapMark(x0, y0, m, house.turn(t));
     // the last drop: it swells under the tap, falls, and rings out where the number appears
     const x = x0 + (16.4 - 24.5) * K, top = y0 + (37 - 25.5) * K, s = prog(t, T.last, T.land), hang = E.out3(prog(s, 0, 0.42)), f = E.in2(prog(s, 0.42, 1)), z = cam.zoom;
     if (s > 0 && s < 1) { const L = 30 * hang * (1 + 0.5 * f), y = lerp(top + 8 * hang, lands[1], f) + L * 0.8; drop(pen, cam, cam.tx + (x - cam.cx) / z, cam.ty - (y - cam.cy) / z, 0, 0, -1, 0, L / z, C.green, C.deep, 0.72); }
@@ -251,11 +246,11 @@ export function createFilm(pen, glyphs, halves, tall) {
 
   // ---- one frame
   function scene(t, live) {
-    const v = cam.view, dark = t < T.cut - 0.02; ink = dark ? "#ffffff" : C.ink; carved = dark ? C.night : C.paper; water = dark ? NIGHT : DAY;
+    const v = cam.view, dark = t < T.cut - 0.02; ink = dark ? "#ffffff" : C.ink; carved = dark ? C.night : C.paper; 
+    const calm = prog(t, T.cut + 0.06, T.cut + 0.36); water = dark ? NIGHT : calm <= 0 ? DAY : DAY.map((c, i) => c.map((v, j) => mixHex(v, SPENT[i][j], calm)));
     if (t < T.out) {
       cam.set(camera(t));
       const flash = Math.exp(-7 * Math.max(0, t - T.cut + 0.02)); if (dark) wash(C.night); else if (flash > 0.02) wash(mixHex(C.paper, "#ffffff", flash));
-      floor(t);
       const g = cam.p(0, 0, 0)[1], k = 1 - E.io3(prog(t, T.crane - 0.1, T.crane + 0.34));
       if (k > 0) { const m = lerp(cam.p(X, 0, 0)[0], W / 2, k), half = Math.max(W / 2 - v.l, v.r - W / 2) + 40; pen.line([m - half * k, g, m + half * k, g], 3.6, ink); }
       if (t < T.sink + 0.8) { spray(t, live, false); pool(t, live, 1, dark ? "#5c9a72" : C.w1, 0.55); stump(t, 1, 0); letters(t, live); streams(t, live); yPiece(t); spray(t, live, true); pool(t, live, 0, dark ? "#8fc0a0" : C.w2, 0.52); TAGS.forEach((q, i) => tag(q, i, t, live)); }
@@ -265,13 +260,13 @@ export function createFilm(pen, glyphs, halves, tall) {
     cam.set(house.view(t, NEAR));
     if (t < T.inEnd - 0.05) house.draw(t, live, NEAR, nutAt);
     if (t < T.out + 0.3) { cam = above; cam.set(camera(T.craneEnd)); spanner(t); cam = main; }
-    dawn(t); if (t > T.in + 0.4) { house.water(t, live); mark(t, live); }
+    dawn(t); if (t > T.in + 0.4) { mark(t); }
   }
   return {
     W, H, view: cam.view, makeTags, logo: { x: 0, K },
     setLanding: (x, y) => { lands = [x, y]; },
     // does the picture move by itself at this moment? Water does, and so does a crew at work.
-    alive: (t) => t < T.cut || (t > T.set && t < T.off + 0.14),
+    alive: (t) => t < T.cut || (t > T.outEnd - 0.4 && t < T.in + 0.6),
     // k: device pixels for one unit of the frame. x, y: where the frame's corner sits on the canvas, in device pixels.
     draw(t, k, x, y, live) {
       const c = pen.canvas, v = cam.view; v.l = -x / k; v.t = -y / k; v.r = (c.width - x) / k; v.b = (c.height - y) / k;

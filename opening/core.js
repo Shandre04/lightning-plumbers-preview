@@ -41,13 +41,6 @@ export function noise(x, seed = 0) {
   return lerp(hash(i + seed * 57.3), hash(i + 1 + seed * 57.3), u) * 2 - 1;
 }
 
-// --- vectors
-export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-export const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-export const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
-
 // --- camera: orbits a target. az/el in radians, zoom = pixels per world unit at the target.
 export class Camera {
   constructor(W, H, K = H / 1080) { this.W = W; this.H = H; this.F = 1713 * K; this.view = { l: 0, t: 0, r: W, b: H }; this.set({ x: 0, y: 0, z: 0, az: 0, el: 0, zoom: 1, roll: 0, ox: 0, oy: 0 }); }

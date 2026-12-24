@@ -616,7 +616,7 @@ html:not(.js) .case-h button::before{display:none}
 @media (max-width:767px){#photo .actions{display:none}.foot-serv{grid-template-columns:1fr 1fr;gap:0 16px}.foot-in{flex-direction:column}}
 
 /* ================= home: the first screen of the page (the opening film lands on it) ================= */
-.home-hero{padding-block:clamp(28px,4vw,56px) clamp(48px,6vw,88px)}
+.home-hero{overflow-x:clip;padding-block:clamp(28px,4vw,56px) clamp(48px,6vw,88px)}
 .home-hero .hero-in{grid-template-columns:minmax(0,1fr) minmax(0,.92fr);min-height:min(calc(100svh - var(--head) - 120px),680px)}
 .home-hero h1{max-width:none;font-size:clamp(42px,6.3vw,92px);font-weight:400;text-shadow:none;hyphens:none}
 .home-hero h1 b{display:block;font-weight:800}
@@ -625,21 +625,13 @@ html:not(.js) .case-h button::before{display:none}
 .hero-next{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:14px;color:var(--text-2);font-size:16px;text-decoration:none}
 .hero-next:hover{color:var(--text)}
 .hero-next svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-/* their split hexagon, one unit of the logo to one 47th of the box. The two plumbers stand in it: free at the top, cut by the frame at the bottom. */
-.hex{position:relative;width:min(100%,calc((100svh - var(--head) - 120px) * .98),620px);aspect-ratio:1;justify-self:end;margin-top:clamp(20px,3vw,44px)}
-.hex svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.hex-in{fill:#DDEFE1}
-.hex img{position:absolute;left:6.5%;top:-5%;width:92%;max-width:none;height:auto;clip-path:polygon(-5% 30%,11% 16%,13% 10%,15.5% 6%,19% 3%,23.5% 1.1%,29% .3%,36% .4%,42% 1.6%,46% 4%,49% 8%,51% 13%,105% 13%,105% 72.4%,91.5% 73.2%,48.5% 97.6%,9.3% 78%,9.3% 61%,-5% 61%)}
-@media (prefers-reduced-motion:no-preference){
-  /* the two halves click together, as they do at the end of the film */
-  .hex-a,.hex-b{transition:transform .7s var(--ease-out)}
-  .is-opening:not(.is-revealed) .hex-a{transform:translate(-4px,-1.8px)}
-  .is-opening:not(.is-revealed) .hex-b{transform:translate(4px,1.8px)}
-}
+/* their crew carrying a new geyser: the first real picture after the film */
+.hero-shot{align-self:center;margin:0 calc(-1 * (var(--gutter) + max(0px,(100vw - 1240px) / 2))) 0 0;height:clamp(300px,calc(100svh - var(--head) - 170px),660px);clip-path:polygon(13% 0,100% 0,100% 100%,0 100%)} /* off the edge of the window, its other edge cut on the slant of their bolt */
+.hero-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:80% 40%}
 @media (max-width:980px){
   .home-hero .hero-in{grid-template-columns:minmax(0,1fr);min-height:0;gap:28px}
   .home-hero h1 span{max-width:none}
-  .hex{justify-self:center;width:min(100%,460px)}
+  .hero-shot{margin:0 calc(-1 * var(--gutter));height:auto;aspect-ratio:5 / 4;max-height:70svh;clip-path:polygon(0 9%,100% 0,100% 100%,0 100%)}
 }
 @media (max-width:639px){
   .home-hero{padding-top:28px}
@@ -654,5 +646,5 @@ html:not(.js) .case-h button::before{display:none}
   .home-hero{padding-block:20px 32px}
   .home-hero .hero-in{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:center}
   .home-hero h1{font-size:clamp(34px,5.6vw,52px)}
-  .hex{width:100%;max-width:300px}
+  .hero-shot{margin:0 calc(-1 * var(--gutter)) 0 0;aspect-ratio:auto;height:calc(100svh - var(--head) - 60px);clip-path:polygon(13% 0,100% 0,100% 100%,0 100%)}
 }
