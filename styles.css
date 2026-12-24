@@ -44,7 +44,6 @@ html{scrollbar-color:#B9BFBA var(--bg)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .skip{position:absolute;left:12px;top:-80px;background:var(--text);color:#fff;padding:12px 16px;border-radius:10px;z-index:60}
 .skip:focus,.skip:hover{top:12px;color:#fff}
-.note{color:var(--muted)}
 
 /* lifted surfaces */
 .sheet{background:var(--card);border:1px solid rgba(22,26,24,.06);border-radius:var(--r-card);box-shadow:var(--e2),var(--hi)}
@@ -60,8 +59,7 @@ html{scrollbar-color:#B9BFBA var(--bg)}
 
 /* header */
 .top{position:sticky;top:0;z-index:40;background:rgba(246,247,245,.9);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);box-shadow:0 1px 0 var(--line)}
-/* over the scroll story only plain paper scrolls under the bar, so it skips the blur there (a blur is redrawn on every scrolled frame) */
-.motion.in-intro .top{background:rgba(246,247,245,.97);backdrop-filter:none;-webkit-backdrop-filter:none}
+
 .top-in{display:flex;align-items:center;gap:24px;height:var(--head)}
 .brand{min-height:44px;display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none;margin-right:auto}
 .brand:hover{color:var(--text)}
@@ -127,139 +125,6 @@ html{scrollbar-color:#B9BFBA var(--bg)}
 .btn-sm{min-height:42px;padding:0 16px;font-size:15px}
 .btn-sm svg{width:16px;height:16px}
 
-/* ================= intro: the house story ================= */
-.intro{position:relative}
-.intro-stick{position:relative;height:calc(100svh - var(--head));min-height:420px}
-.motion .intro{height:260svh}
-.motion .intro-stick{position:sticky;top:var(--head)}
-/* the intro sits straight on the page's paper: no panel, no border, the model floats on the dot grid */
-.intro-panel{position:relative;z-index:1;height:100%;background:transparent;color:var(--text);overflow:hidden;display:flex;flex-direction:column}
-.scene{flex:1 1 auto;min-height:0;width:100%;display:block;padding:clamp(8px,2vw,24px) clamp(8px,3vw,40px) 0}
-/* 3D scene (scene3d.js); the SVG stays as the fallback */
-.scene3d{display:none;position:absolute;inset:0;width:100%;height:100%}
-.has-3d .scene3d{display:block;animation:scene-in 1.1s var(--ease-out) both;transform-origin:50% 40%}
-/* the model dissolves into the paper behind the copy instead of meeting it at a hard edge:
-   scene3d.js draws that fade inside the canvas, which is far cheaper per frame than a CSS mask */
-@keyframes scene-in{from{opacity:0}}
-.has-3d .scene{display:none}
-.has-3d .intro-panel{justify-content:flex-end}
-
-/* flat fallback scene */
-.beams path{fill:none;stroke:rgba(236,239,236,.05);stroke-width:8}
-.tank{stroke:rgba(236,239,236,.32);stroke-width:3}
-.tank-cap{fill:none;stroke:rgba(236,239,236,.22);stroke-width:3}
-.tank-plate{fill:rgba(236,239,236,.06);stroke:rgba(236,239,236,.2);stroke-width:2}
-.tank-line{fill:none;stroke:rgba(236,239,236,.25);stroke-width:3;stroke-linecap:round}
-.thermo{fill:var(--night);stroke:rgba(236,239,236,.35);stroke-width:3}
-.pipe{fill:none;stroke:#6F7772;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;transition:stroke .6s ease}
-.joint{fill:var(--night);stroke:#8B938D;stroke-width:4}
-.stopcock circle{fill:var(--night-2);stroke:#8B938D;stroke-width:4}
-.stopcock-handle{stroke:var(--night-text);stroke-width:7;stroke-linecap:round;transition:transform .7s var(--ease-out)}
-.intro.s-stop .stopcock-handle{transform:rotate(90deg)}
-.crack{fill:none;stroke:var(--water);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:opacity .4s ease}
-.spray path{fill:none;stroke:var(--water);stroke-width:5;stroke-linecap:round;opacity:.85;transition:opacity .5s ease,transform .5s var(--ease-out);transform-box:fill-box;transform-origin:50% 100%}
-.intro.s-stop .spray path{opacity:0;transform:scale(.6)}
-.drip{fill:var(--water)}
-.puddle{fill:rgba(156,195,218,.16);transform-box:fill-box;transform-origin:50% 50%;transition:transform .9s var(--ease-out),opacity .9s ease}
-.intro.s-fixed .puddle{transform:scaleX(.35);opacity:.4}
-.clamp{opacity:0;transform:scale(.85);transform-box:fill-box;transform-origin:50% 50%;transition:opacity .35s var(--ease-out),transform .45s var(--ease-out)}
-.clamp rect{fill:#1C211E;stroke:var(--green);stroke-width:4}
-.clamp path{fill:none;stroke:var(--green);stroke-width:3}
-.clamp .clamp-bolt{fill:var(--green);stroke:none}
-.intro.s-fixed .clamp{opacity:1;transform:none}
-.intro.s-fixed .crack{opacity:0}
-.intro.s-fixed .pipe-burst{stroke:#7C8A80}
-.drips{transition:opacity .3s ease}
-.intro.s-fixed .drips{opacity:0}
-html:not(.motion) .stopcock-handle{transform:rotate(90deg)}
-html:not(.motion) .spray,html:not(.motion) .drips,html:not(.motion) .crack{display:none}
-html:not(.motion) .clamp{opacity:1;transform:none}
-html:not(.motion) .puddle{transform:scaleX(.35);opacity:.4}
-html:not(.motion) .pipe-burst{stroke:#7C8A80}
-
-/* ---------- overlay copy: title, then the clock in the geyser chapter ---------- */
-.intro-copy{position:relative;z-index:3;flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:16px 40px;flex-wrap:wrap;padding:clamp(12px,2vw,24px) var(--gutter) clamp(22px,3.4vw,40px);max-width:1240px;width:100%;margin:0 auto}
-.ic-main{display:grid;flex:1 1 420px;min-width:0}
-.ic-main > *{grid-area:1/1;align-self:end}
-.ic-clock{display:flex;align-items:flex-end;gap:12px 28px;flex-wrap:wrap}
-.clock{font:500 clamp(52px,8vw,112px)/.9 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--text)}
-.clock .colon{opacity:.45}
-.clock .mm{transition:color .4s ease}
-.intro.s-fixed .clock .mm,html:not(.motion) .clock .mm{color:var(--green-ink)}
-.intro-line{flex:1 1 260px;display:grid;font-size:clamp(19px,2vw,26px);line-height:1.25;letter-spacing:-.015em;font-weight:500;padding-bottom:6px}
-.intro-line span{grid-area:1/1}
-.il-a{color:var(--text)}
-.il-b{color:var(--green-ink)}
-.motion .il-a,.motion .il-b{transition:opacity .4s var(--ease-out),transform .5s var(--ease-out)}
-.motion .il-b{opacity:0;transform:translateY(10px)}
-.motion .intro.s-fixed .il-a{opacity:0;transform:translateY(-10px)}
-.motion .intro.s-fixed .il-b{opacity:1;transform:none}
-html:not(.motion) .intro-line span{grid-area:auto}
-/* without the 3D story the clock leads, as before; with it the title leads until the geyser */
-.intro-title{transition:opacity .45s var(--ease-out),transform .55s var(--ease-out)}
-.has-3d .ic-clock{transition:opacity .45s var(--ease-out),transform .55s var(--ease-out)}
-.motion .has-3d:not([data-scene="5"]):not([data-scene="6"]) .ic-clock{opacity:0;transform:translateY(12px);pointer-events:none}
-html:not(.motion) .has-3d .ic-clock{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.ic-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.intro-skip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;color:var(--text-2);font-size:15px;text-decoration:none}
-.intro-skip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.intro-skip:hover{color:var(--text)}
-
-
-/* ---------- callouts: dot, leader line, small white card (positions set by scene3d.js) ---------- */
-.story,.tags{position:absolute;inset:0;z-index:2;margin:0;padding:0;list-style:none;pointer-events:none}
-.intro:not(.has-3d) .story,.intro:not(.has-3d) .tags{display:none}
-.co{counter-increment:co}
-.story{counter-reset:co}
-.co-dot,.co-line,.co-card,.tag{position:absolute;left:0;top:0}
-.co-dot{width:0;height:0}
-.co-dot::before{content:"";position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;
-  background:linear-gradient(#fff,#fff) center/10px 2px no-repeat,linear-gradient(#fff,#fff) center/2px 10px no-repeat,var(--green);
-  box-shadow:0 0 0 2px #fff,0 0 0 6px rgba(43,168,74,.22),0 3px 8px rgba(22,26,24,.25);opacity:0;transform:scale(.4);transition:opacity .25s ease,transform .4s var(--ease-out)}
-.co-line{width:1px;height:1.5px;background:var(--text);transform-origin:0 50%;opacity:0;transition:opacity .3s ease}
-.co-card{width:250px;padding:12px 14px 13px;border-radius:12px;background:#fff;color:var(--text);box-shadow:0 0 0 1px var(--line),var(--e2);opacity:0;translate:0 8px;transition:opacity .3s ease,translate .45s var(--ease-out)}
-.co-n{display:block;font:500 11px/1 var(--mono);color:var(--green-ink);margin-bottom:7px}
-.co-h{font-size:15px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
-.co-p{margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--text-2)}
-.co.on .co-dot::before{opacity:1;transform:none}
-.co.on .co-line{opacity:1;transition-delay:.08s}
-.co.on .co-card{opacity:1;translate:0 0;transition-delay:.1s}
-/* the COC card: a stamp and four of the checks */
-.co-coc .co-card{width:272px}
-.co-stamp{position:absolute;right:12px;top:10px;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:2px solid var(--green-ink);color:var(--green-ink);font:500 11px/1 var(--mono);letter-spacing:.04em;rotate:-12deg;opacity:0;scale:1.6;transition:opacity .2s ease,scale .35s var(--ease-out)}
-.co-coc.on .co-stamp{opacity:1;scale:1;transition-delay:.45s}
-.co-checks{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:5px;font-size:12.5px;line-height:1.35;color:var(--text-2)}
-.co-checks li{position:relative;padding-left:18px}
-.co-checks li::before{content:"";position:absolute;left:2px;top:3px;width:9px;height:5px;border-left:1.6px solid var(--green-ink);border-bottom:1.6px solid var(--green-ink);rotate:-45deg}
-/* phones: the card docks at the top, the dot stays on its place in the scene */
-.story.is-docked .co-line{display:none}
-.story.is-docked .co-card{left:12px;right:12px;top:12px;width:auto !important;transform:none !important}
-.story.is-docked .co-checks{display:none}
-.story.is-docked .co-stamp{width:38px;height:38px;font-size:10px}
-
-/* geyser part labels */
-.tag{width:0;height:0;opacity:0;transition:opacity .3s ease}
-.tag.on{opacity:1}
-.tag::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(22,26,24,.25)}
-.tag-t{position:absolute;left:14px;top:-11px;white-space:nowrap;padding:4px 9px;border-radius:999px;background:#fff;color:var(--text);font-size:12.5px;line-height:14px;font-weight:500;box-shadow:0 0 0 1px var(--line-2),var(--e1);translate:-4px 0;transition:translate .4s var(--ease-out)}
-.tag-l .tag-t{left:auto;right:14px;translate:4px 0}
-.tag.on .tag-t{translate:0 0}
-.tag:nth-child(2){transition-delay:.05s}.tag:nth-child(3){transition-delay:.09s}.tag:nth-child(4){transition-delay:.12s}.tag:nth-child(5){transition-delay:.14s}
-.tags.is-hidden{opacity:0}
-
-/* reduced motion: one composed still, with every callout as a numbered legend */
-html:not(.motion) .has-3d .intro-stick{height:auto;min-height:0}
-html:not(.motion) .has-3d .intro-panel{display:flex;flex-direction:column;justify-content:flex-start;padding-top:min(64vw,62svh)}
-html:not(.motion) .has-3d .scene3d{height:min(64vw,62svh);animation:none}
-html:not(.motion) .has-3d .story{position:static;order:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:1240px;width:100%;margin:0 auto;padding:0 var(--gutter) clamp(24px,4vw,44px)}
-html:not(.motion) .has-3d .co{position:static}
-html:not(.motion) .has-3d .co-card{position:relative;width:auto;opacity:1;translate:none;transform:none !important;height:100%}
-html:not(.motion) .has-3d .co-line{display:none}
-html:not(.motion) .has-3d .co-dot::before{opacity:1;transform:none;content:counter(co);background:var(--green);color:var(--on-green);font:600 12px/24px var(--sans);text-align:center}
-html:not(.motion) .has-3d .co-n::before{content:""}
-html:not(.motion) .has-3d .co-stamp{opacity:1;scale:1}
-html:not(.motion) .has-3d .intro-copy{order:1;margin:0 auto}
-
 /* ================= hero ================= */
 .hero{position:relative;z-index:1;padding:clamp(48px,7vw,104px) 0 clamp(56px,7vw,96px)}
 .hero-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(40px,6vw,88px);align-items:center}
@@ -307,7 +172,7 @@ html:not(.motion) .has-3d .intro-copy{order:1;margin:0 auto}
 @media (min-width:1360px){
   .mainline{display:block;transition:opacity .3s ease;position:fixed;left:28px;top:calc(var(--head) + 48px);bottom:48px;width:6px;z-index:30;border-radius:3px;background:rgba(22,26,24,.08);box-shadow:inset 0 1px 2px rgba(22,26,24,.12)}
   .mainline-fill{position:absolute;inset:0;border-radius:3px;background:var(--green);transform-origin:top center;transform:scaleY(0)}
-  html:not(.js) .mainline,.in-intro .mainline{opacity:0}
+  html:not(.js) .mainline{opacity:0}
   .valve{position:absolute;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--card);border:2px solid #B9BFBA;box-shadow:var(--e1);transition:border-color .3s ease,background-color .3s ease}
   .valve.on{border-color:var(--green);background:#E3F3E7}
 }
@@ -315,19 +180,6 @@ html:not(.motion) .has-3d .intro-copy{order:1;margin:0 auto}
 /* ================= motion (opt-in via .motion) ================= */
 @media (prefers-reduced-motion:no-preference){
   .motion .mark{animation:flash .42s var(--ease-out) .25s both}
-
-  .motion .scene .pipe.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s var(--ease-out) forwards}
-  .motion .scene .pipe.draw:nth-child(2){animation-delay:.25s}
-  .motion .scene .pipe.draw:nth-child(3){animation-delay:.4s}
-  .motion .scene .geyser{animation:rise .8s var(--ease-out) both}
-  .motion .drip{animation:fall 1.15s cubic-bezier(.55,0,.9,.4) infinite}
-  .motion .drip.d2{animation-delay:.38s}
-  .motion .drip.d3{animation-delay:.76s}
-  .motion .spray path{animation:spray .9s ease-in-out infinite alternate}
-  .motion .intro.s-stop .spray path{animation:none}
-  .motion .intro-skip svg{animation:cue 1.6s var(--ease-out) infinite}
-  .motion .intro.is-scrolled .intro-skip svg{animation:none}
-  .motion .intro.is-paused .drip,.motion .intro.is-paused .spray path{animation-play-state:paused}
 
   .chat.is-armed .msg{opacity:0;transform:translateY(10px) scale(.98)}
   .chat.is-armed.is-playing .msg{animation:msg .36s var(--ease-out) forwards}
@@ -338,16 +190,10 @@ html:not(.motion) .has-3d .intro-copy{order:1;margin:0 auto}
   .chat.is-armed.is-playing .msg.me{transform-origin:right bottom}
   .chat.is-armed.is-playing .msg.them{transform-origin:left bottom}
 
-
-
-
 }
-@keyframes draw{to{stroke-dashoffset:0}}
+
 @keyframes flash{0%{opacity:0;transform:scale(.9)}40%{opacity:1;filter:brightness(1.35)}100%{opacity:1;transform:scale(1);filter:none}}
-@keyframes rise{from{opacity:0;transform:translateY(16px)}}
-@keyframes fall{0%{transform:translateY(0);opacity:0}12%{opacity:1}100%{transform:translateY(190px);opacity:.2}}
-@keyframes spray{from{opacity:.55}to{opacity:.95}}
-@keyframes cue{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+
 @keyframes msg{to{opacity:1;transform:none}}
 
 /* reduced motion: gentle fades only */
@@ -373,7 +219,7 @@ html:not(.motion) .has-3d .intro-copy{order:1;margin:0 auto}
 @media (max-width:767px),(max-height:520px) and (orientation:landscape){
   .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:0;z-index:45;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 -1px 0 var(--line),0 -10px 24px -12px rgba(22,26,24,.25);transition:transform .2s var(--ease-out)}
   .bar.is-hidden{transform:translateY(110%);visibility:hidden;transition:transform .2s var(--ease-out),visibility 0s .2s}
-  .intro-stick{height:calc(100svh - var(--head) - 64px - env(safe-area-inset-bottom))}
+
   .bar .btn{min-height:48px;padding:0 12px;font-size:15px}
 }
 @media (max-width:767px){
@@ -388,10 +234,7 @@ html:not(.motion) .has-3d .intro-copy{order:1;margin:0 auto}
   .chat{position:relative;right:auto;left:auto;width:auto;margin:-48px 16px 0}
   .team-photo{aspect-ratio:4/3}
   .foot-meta{align-items:flex-start}
-  .intro-copy{gap:6px 16px}
-  .ic-main{flex-basis:100%}
-  .ic-side{flex-direction:row;align-items:center;justify-content:space-between;width:100%}
-  .intro-skip{font-size:14px}
+
 }
 @media (max-width:374px){
   .word{font-size:13px}
@@ -399,35 +242,12 @@ html:not(.motion) .has-3d .intro-copy{order:1;margin:0 auto}
   .menu-btn{width:44px;padding:0;justify-content:center;margin-right:0}
   .menu-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
-/* portrait phones and tablets: scene and copy stacked in the middle, scene cropped a little larger */
-@media (max-aspect-ratio:4/5){
-  .intro-panel{justify-content:center;gap:clamp(8px,3vh,32px)}
-  .scene{flex:0 0 auto;width:118%;max-width:none;margin-left:-16%;height:auto;aspect-ratio:1200/760;padding:0}
-  .intro-copy{margin:0;padding-bottom:clamp(16px,4vh,40px)}
-  .clock{font-size:clamp(56px,24vw,132px)}
-  .has-3d .intro-panel{justify-content:flex-end}
-  .has-3d .clock{font-size:clamp(48px,17vw,96px)}
-}
-/* landscape phones and short screens: the header scrolls away, scene beside the copy */
+
 @media (max-height:520px) and (orientation:landscape){
   .top{position:static}
-  .motion .intro-stick{top:0}
-  .intro-stick{height:calc(100svh - 64px - env(safe-area-inset-bottom));min-height:0}
-  .intro-panel{flex-direction:row;align-items:stretch}
-  .scene{flex:1 1 55%;padding:12px}
-  .has-3d .intro-panel{justify-content:flex-end}
-  .has-3d .intro-copy{margin-left:auto}
-  .has-3d .scene-vignette{background:radial-gradient(130% 90% at 40% 50%,transparent 50%,rgba(10,12,11,.55) 100%),linear-gradient(to right,transparent 45%,rgba(18,21,19,.9) 80%)}
-  .intro-copy{flex:0 1 45%;flex-direction:column;align-items:flex-start;justify-content:center;flex-wrap:nowrap;padding:16px 24px;margin:0}
-  .clock{font-size:clamp(44px,11vh,72px)}
-  .intro-line{flex:none;font-size:18px}
-  .has-3d .intro-copy{flex:none;width:44%;margin-left:auto;padding:16px 20px 16px 8px}
-  .has-3d .ic-main{flex:none}
-  .ic-side{align-items:flex-start}
-  .story.is-docked .co-card{right:auto;width:calc(56% - 24px) !important}
+
 }
 /* very wide screens */
-@media (min-width:1800px){.scene{max-width:1500px;margin:0 auto}}
 
 /* ================= done properly: an annotated geyser install, the COC checks, then the job photos ================= */
 .proper{position:relative;z-index:1;padding-bottom:clamp(48px,6vw,80px)}
@@ -543,93 +363,9 @@ html:not(.motion) .has-3d .intro-copy{order:1;margin:0 auto}
   .menu-open .top{background:var(--bg)}
 }
 @media (max-width:767px) and (max-height:520px) and (orientation:landscape){.menu-open .top{position:relative}}
-/* phones, still frame: a taller picture, and the part labels kept for screen readers only */
-@media (max-width:639px){
-  html:not(.motion) .has-3d .intro-panel{padding-top:min(118vw,58svh)}
-  html:not(.motion) .has-3d .scene3d{height:min(118vw,58svh)}
-  html:not(.motion) .has-3d .tags{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-}
-.co-coc .co-h,.co-coc .co-p{padding-right:52px}
-html:not(.motion) .has-3d .tags{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.intro-skip{white-space:nowrap}
-@media (max-width:359px){
-}
-@media (min-width:640px){.story.is-docked:not(.dock-bottom) .co-card{left:50%;right:auto;width:max-content !important;max-width:min(440px,calc(100% - 24px));translate:-50% 8px}.story.is-docked:not(.dock-bottom) .co.on .co-card{translate:-50% 0}}
-
-/* ================= intro, round 2: chapter captions, hotspot labels, fix beats ================= */
-/* the long scroll starts only once the 3D is really there (scene3d.js adds is-tall) */
-.motion .intro.has-3d{height:auto}
-.motion .intro.has-3d.is-tall{height:520svh}
-/* a caption per chapter replaces the headline after the arrival; the title comes back for the settle */
-.ic-cap{display:none}
-.motion .has-3d .ic-cap{display:block;max-width:30ch;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .45s var(--ease-out),transform .55s var(--ease-out)}
-.motion .intro.has-3d[data-scene="4"] .ic-cap[data-ch="4"],.motion .intro.has-3d[data-scene="6"] .ic-cap[data-ch="6"]{opacity:1;transform:none;transition-delay:.12s}
-.cap-t{font-size:clamp(20px,2.1vw,30px);line-height:1.2;letter-spacing:-.02em;font-weight:500;text-wrap:balance}
-.motion .intro.has-3d:is([data-scene="5"],[data-scene="4"],[data-scene="6"]) .intro-title{opacity:0;transform:translateY(-12px);pointer-events:none}
-.motion .intro.has-3d[data-scene="6"] .ic-clock{opacity:0;transform:translateY(12px)}
-.clock{display:flex;align-items:baseline}
-.clock .colon{margin:0 -.1em}
-/* the floating card becomes a small hotspot label; the COC card keeps its checks and key */
-.motion .co-n{display:none}
-.motion .co:not(.co-coc) .co-p{display:none}
-.motion .co:not(.co-coc) .co-card{width:max-content;max-width:240px;padding:9px 13px;border-radius:10px}
-.motion .co:not(.co-coc) .co-h{font-size:14.5px}
-.co-coc .co-card{width:280px;max-width:320px}
-.co-p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.co-dot::before{left:-7px;top:-7px;width:14px;height:14px;background:var(--green);box-shadow:0 0 0 2px #fff,0 0 0 7px rgba(43,168,74,.2),0 2px 6px rgba(22,26,24,.25)}
-.co-key{display:flex;gap:14px;margin-top:9px;font:500 11px/1 var(--mono);color:var(--text-2)}
-.co-key span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:2px;background:#3f93f0}
-.co-key .k-hot::before{background:#f07a2e}
-.co-key .k-waste::before{background:#9aa5ab}
-.motion .co-checks li{color:var(--muted);transition:color .3s ease}
-.motion .co-checks li::before{opacity:.25;transition:opacity .25s ease}
-.motion .co-checks li.done{color:var(--text)}
-.motion .co-checks li.done::before{opacity:1}
-/* the fix beats in the geyser chapter: one chip at a time, pinned to the part being worked on */
-.beat{position:absolute;left:0;top:0;z-index:2;width:0;height:0;margin:0;pointer-events:none;opacity:0;transition:opacity .3s ease}
-.intro:not(.has-3d) .beat,html:not(.motion) .beat{display:none}
-.beat.on{opacity:1}
-.beat::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px #fff,0 0 0 7px rgba(43,168,74,.2)}
-.beat-t{position:absolute;left:18px;top:-16px;white-space:nowrap;padding:7px 12px;border-radius:999px;background:#fff;color:var(--text);font-size:13.5px;line-height:18px;font-weight:600;box-shadow:0 0 0 1px var(--line),var(--e2)}
-/* desktop call button beside the skip link (phones have the sticky bar) */
-.ic-act{display:flex;align-items:center;gap:16px}
-/* landscape phones: the docked label sits bottom-left, clear of the copy column */
-.story.dock-bottom .co-card{translate:0 8px;top:auto !important;bottom:12px;left:12px !important;right:auto !important;width:auto !important;max-width:calc(var(--free-w) - 24px) !important}
-@media (max-width:767px){
-  .story.is-docked .co-card{right:auto;max-width:calc(100% - 24px)}
-  .co-coc .co-card{width:auto}
-}
-@media (max-width:639px){
-  .cap-t{font-size:19px}
-  .beat-t{font-size:13px;padding:6px 11px}
-}
-/* the still frame: legend cards sit at their own height */
-html:not(.motion) .has-3d .story{align-items:start}
-html:not(.motion) .has-3d .co-card{height:auto}
-
-.story.dock-bottom .co.on .co-card{translate:0 0}
-.motion .co-coc .co-p{display:none}
-.motion .has-3d .ic-cap{max-width:36ch}
-.cap-t{font-size:clamp(20px,1.9vw,27px)}
-.tag.tag-flip:not(.tag-l) .tag-t{left:auto;right:14px}
-.tag-l.tag-flip .tag-t{right:auto;left:14px}
-@media (max-width:400px){.tag-t{white-space:normal;width:max-content;max-width:132px;line-height:15px}}
 
 /* ===== round 3 ===== */
-/* small phones: the geyser parts become numbered dots, with their names in a docked key */
-.tags{counter-reset:tg}
-.tag{counter-increment:tg}
-.tag-key{display:none}
-@media (max-width:479px){
-  .motion .tag::before{content:counter(tg);left:-10px;top:-10px;width:20px;height:20px;background:var(--green);color:#fff;font:700 11px/20px var(--sans);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(22,26,24,.25)}
-  .motion .tag-t{display:none}
-  .motion .tag-key{display:block;position:absolute;z-index:3;left:12px;right:12px;top:12px;margin:0;padding:10px 14px;list-style:none;counter-reset:tk;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--line),var(--e2);color:var(--text);font-size:13px;line-height:1.3;opacity:0;translate:0 -6px;transition:opacity .3s ease,translate .4s var(--ease-out);pointer-events:none}
-  .motion .tags-on .tag-key{opacity:1;translate:0 0}
-  .tag-key li{counter-increment:tk;display:flex;align-items:flex-start;gap:10px;padding:3px 0}
-  .tag-key li::before{content:counter(tk);flex:none;width:18px;height:18px;margin-top:-1px;border-radius:50%;background:var(--green);color:#fff;font:700 10.5px/18px var(--sans);text-align:center}
-}
-/* reduced motion: bigger numbered markers with white digits */
-html:not(.motion) .has-3d .co-dot::before{left:-10px;top:-10px;width:20px;height:20px;color:#fff;font:700 11px/20px var(--sans);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(22,26,24,.25)}
+
 /* list markers sit on the first line */
 .gp-list li{align-items:flex-start;padding-top:12px}
 .gp-list li::before{margin-top:-2px}
@@ -640,33 +376,8 @@ html:not(.motion) .has-3d .co-dot::before{left:-10px;top:-10px;width:20px;height
   .coc-steps li::before{margin:-5px 0 0}
 }
 /* on the job: a full-bleed two-photo strip, captions laid over the pictures */
-@media (max-width:639px){
-}
+
 /* on the job: keep clear of the page rail on wide screens */
-@media (min-width:640px){
-}
-
-/* the clock line once the new geyser is in */
-.il-c{color:var(--green-ink);opacity:0;transform:translateY(10px)}
-.motion .il-c{transition:opacity .4s var(--ease-out),transform .5s var(--ease-out)}
-.il-d{color:var(--green-ink);opacity:0;transform:translateY(10px)}
-.motion .il-d{transition:opacity .4s var(--ease-out),transform .5s var(--ease-out)}
-.motion .intro.s-work .il-b,.motion .intro.s-done .il-d{opacity:0;transform:translateY(-10px)}
-.motion .intro.s-work:not(.s-done) .il-d{opacity:1;transform:none}
-html:not(.motion) .il-d{display:none}
-.motion .intro.s-done .il-b{opacity:0;transform:translateY(-10px)}
-.motion .intro.s-done .il-c{opacity:1;transform:none}
-html:not(.motion) .il-c{display:none}
-
-/* Loading still: the arrival frame of the 3D house, shown until the scene draws its first frame (and kept if WebGL is unavailable). */
-.intro-poster{position:absolute;inset:0;background:url(images/intro-poster-wide.webp) 50% 0/contain no-repeat;transition:opacity .6s var(--ease-out)}
-.is-live .intro-poster{opacity:0}
-@media (max-aspect-ratio:4/5){.intro-poster{background-image:url(images/intro-poster-tall.webp)}}
-@media (max-height:520px) and (orientation:landscape){.intro-poster{background-position:0 40%;background-size:62% auto}}
-
-/* the reduced-motion still: the strip's lower edge fades into the paper too */
-html:not(.motion) .has-3d .scene3d{-webkit-mask-image:linear-gradient(to bottom,#000 82%,transparent);mask-image:linear-gradient(to bottom,#000 82%,transparent)}
-
 
 /* ===== round 4: help picker, report, photos, map, close ===== */
 .team h2,.help h2,.onjob h2,.areas h2,.night h2{font-size:clamp(34px,4.4vw,60px);line-height:1.04;letter-spacing:-.03em}
@@ -852,35 +563,15 @@ html:not(.js) .case-h button::before{display:none}
 @media (min-width:981px) and (min-height:860px){.hero-photo img{object-position:20% 30%}}
 
 /* ===== round 5: after the outside review ===== */
-/* the opening is the headline: what, where, when, and how to call */
 .hero h2{font-size:clamp(34px,4.4vw,60px);line-height:1.04;letter-spacing:-.03em;max-width:13ch}
-.intro-title h1{font-size:clamp(36px,4.7vw,68px);line-height:1.02;letter-spacing:-.035em;text-shadow:0 0 18px var(--bg),0 0 6px var(--bg)}
-.intro-sub{margin-top:14px;font-size:clamp(17px,1.4vw,20px);line-height:1.4;color:var(--text-2);text-wrap:balance}
-.intro-sub b{font-weight:600;color:var(--green-ink)}
-.ic-side{align-items:flex-start;gap:6px}
-.intro-title h1 > span{display:block}
-.intro-skip{padding:0}
-@media (max-width:639px){.intro-title h1 span{display:block}}
-.intro-skip{color:var(--text);font-weight:500}
-.clock-eg{flex:1 0 100%;margin-bottom:-4px;font-size:15px;line-height:1.3;color:var(--text-2)}
-.intro-call{display:none}
-@media (min-width:768px){.intro-call{display:inline-flex}.ic-act{gap:10px}}
+
 .nav a{white-space:nowrap}
 @media (max-width:899px){.nav{display:none}}
 @media (min-width:768px) and (max-width:899px){.menu-btn{margin-right:0}}
-/* the whole house by day */
-.tags.day .tag-t{font-size:14px;padding:6px 12px;line-height:18px;top:-15px}
-@media (max-width:479px){
-  .motion .tag-key.day{opacity:0;translate:0 -6px}
-  .motion .day-on .tag-key.day{opacity:1;translate:0 0}
-  .motion .tag-key{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:22px;padding:8px 14px}
-}
-@media (max-width:639px){.intro-title h1{font-size:clamp(32px,9.8vw,42px)}.intro-sub{margin-top:10px}.ic-side{width:auto}}
+
 @media (max-height:520px) and (orientation:landscape){
   .head-call{display:none}
-  .intro-title h1{font-size:clamp(24px,8.4vh,34px)}
-  .intro-sub{font-size:15px;margin-top:8px}
-  .intro-call{display:none}
+
 }
 /* the warning comes before the steps, at full strength */
 .case-w{margin:18px 0 0;padding:12px 16px;border-radius:12px;background:#FDF1D6;color:var(--text);font-size:16.5px;line-height:1.45}
@@ -894,12 +585,9 @@ html:not(.js) .case-h button::before{display:none}
 @media (max-width:980px){.team-in{grid-template-columns:minmax(0,1fr)}}
 .team-in > div{display:contents}.team-in > div p{margin-top:8px}
 @media (max-width:980px){.team-in{row-gap:14px}}
-.clock-eg{color:var(--text);text-shadow:0 0 6px var(--bg),0 0 12px var(--bg)}
-html:not(.js) :is(.co-dot,.co-line,.beat,.tag-key){display:none}
+
 /* phone part numbers: a short line from the number to the fitting */
-@media (max-width:479px){
-  .motion .tags:not(.day) .tag::after{content:"";position:absolute;left:0;top:-1px;width:var(--ln,0);height:2px;background:linear-gradient(#fff,#fff);box-shadow:0 0 0 .5px rgba(22,26,24,.45);transform-origin:0 50%;rotate:var(--an,0rad);z-index:-1}
-}
+
 /* the photo in the example chat is drawn: they have not sent one of a wet ceiling yet */
 .msg-pic{display:block;width:100%;height:auto;border-radius:8px;margin-bottom:6px}
 /* the way through to each service's own page: the last section of every open service, below the call buttons */
@@ -926,3 +614,45 @@ html:not(.js) :is(.co-dot,.co-line,.beat,.tag-key){display:none}
 .foot-serv a{font-size:15px;text-decoration:none}
 .foot-serv a:hover{text-decoration:underline}
 @media (max-width:767px){#photo .actions{display:none}.foot-serv{grid-template-columns:1fr 1fr;gap:0 16px}.foot-in{flex-direction:column}}
+
+/* ================= home: the first screen of the page (the opening film lands on it) ================= */
+.home-hero{padding-block:clamp(28px,4vw,56px) clamp(48px,6vw,88px)}
+.home-hero .hero-in{grid-template-columns:minmax(0,1fr) minmax(0,.92fr);min-height:min(calc(100svh - var(--head) - 120px),680px)}
+.home-hero h1{max-width:none;font-size:clamp(42px,6.3vw,92px);font-weight:400;text-shadow:none;hyphens:none}
+.home-hero h1 b{display:block;font-weight:800}
+.home-hero h1 span{display:block;max-width:9.5ch}
+.home-hero .lede b{color:var(--green-ink);font-weight:600}
+.hero-next{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:14px;color:var(--text-2);font-size:16px;text-decoration:none}
+.hero-next:hover{color:var(--text)}
+.hero-next svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* their split hexagon, one unit of the logo to one 47th of the box. The two plumbers stand in it: free at the top, cut by the frame at the bottom. */
+.hex{position:relative;width:min(100%,calc((100svh - var(--head) - 120px) * .98),620px);aspect-ratio:1;justify-self:end;margin-top:clamp(20px,3vw,44px)}
+.hex svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hex-in{fill:#DDEFE1}
+.hex img{position:absolute;left:6.5%;top:-5%;width:92%;max-width:none;height:auto;clip-path:polygon(-5% -5%,105% -5%,105% 61%,91.5% 61%,91.5% 73.2%,48.5% 97.6%,9.3% 78%,9.3% 61%,-5% 61%)}
+@media (prefers-reduced-motion:no-preference){
+  /* the two halves click together, as they do at the end of the film */
+  .hex-a,.hex-b{transition:transform .7s var(--ease-out)}
+  .is-opening:not(.is-revealed) .hex-a{transform:translate(-4px,-1.8px)}
+  .is-opening:not(.is-revealed) .hex-b{transform:translate(4px,1.8px)}
+}
+@media (max-width:980px){
+  .home-hero .hero-in{grid-template-columns:minmax(0,1fr);min-height:0;gap:28px}
+  .home-hero h1 span{max-width:none}
+  .hex{justify-self:center;width:min(100%,460px)}
+}
+@media (max-width:639px){
+  .home-hero{padding-top:28px}
+  .home-hero h1{font-size:clamp(38px,11.6vw,56px)}
+  .home-hero .lede{margin-top:16px}
+  .home-hero .actions{margin-top:22px;display:grid;grid-template-columns:1.35fr 1fr;gap:10px}
+  .home-hero .actions .btn{padding:0 12px}
+  .hero-next{margin-top:8px}
+}
+@media (max-width:359px){.home-hero .actions{grid-template-columns:1fr}}
+@media (max-height:520px) and (orientation:landscape) and (min-width:600px){
+  .home-hero{padding-block:20px 32px}
+  .home-hero .hero-in{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:center}
+  .home-hero h1{font-size:clamp(34px,5.6vw,52px)}
+  .hex{width:100%;max-width:300px}
+}

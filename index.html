@@ -20,18 +20,59 @@
 <link rel="apple-touch-icon" href="assets/touch-icon.png">
 <link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
-<script type="importmap">{"imports":{"three":"./assets/vendor/three.module.min.js"}}</script>
+<link rel="stylesheet" href="opening/opening.css">
 <script>
   // Motion is opt-in: only when JS runs and the visitor hasn't asked for reduced motion.
   document.documentElement.classList.add('js');
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+
+  // The opening: a short drawn film, moved by the visitor's own scrolling (the opening folder). It plays whenever someone
+  // arrives at the top of this page or reloads it there. Not when they come from another page of this site, land on a
+  // #section, go back, or reload further down; nor for reduced motion, very short screens and search engines.
+  // Add ?film to the address to force it. The timer is a failsafe so the page can never stay covered.
+  (function () {
+    var html = document.documentElement, again = /[?&]film\b/.test(location.search), how = 'navigate', at = 0, inside = false, is = function (q) { return matchMedia(q).matches; };
+    try { how = performance.getEntriesByType('navigation')[0].type; at = +sessionStorage.getItem('lp-at') || 0; } catch (e) {}
+    try { var from = new URL(document.referrer); inside = from.origin === location.origin && from.pathname.replace(/[^/]*$/, '') === location.pathname.replace(/[^/]*$/, ''); } catch (e) {}
+    history.scrollRestoration = 'manual';
+    if (!again && (location.hash || how === 'back_forward' || (how === 'reload' ? at > 200 : inside))) return;
+    if (is('(prefers-reduced-motion: reduce)') || !is('(min-height: 26rem)') || /bot|crawl|spider/i.test(navigator.userAgent)) return;
+    html.classList.add('is-opening');
+    setTimeout(function () { if (!html.classList.contains('is-ready')) html.classList.remove('is-opening'); }, 6000);
+  })();
 </script>
 </head>
 <body>
 
-<a class="skip" href="#services">Skip the opening animation</a>
+<a class="skip" href="#services">Skip to our services</a>
 <!-- Their mark, traced from the van door: a split hexagon with a tap in it. Swap for the original file when the client sends it. -->
 <svg class="sr-only" aria-hidden="true"><symbol id="mark" viewBox="1 2 47 47"><path fill="#2BA84A" d="M4.6 15.8 23.7 4l2.5 1.4L16.5 23.5l3.7-12.9L8.2 17v18.8l7.5 3.8-1.3 3.6-9.2-4.9z"/><path fill="#0F4F27" d="M32.6 9l11 5.8.6 22.4-18 10.6-5.4-1.2L33 28.8l-5.8 14.5 13.2-7.8L40 17l-8-4.2z"/><path fill="none" stroke="#2BA84A" stroke-width="3.7" d="M33.6 24.7H21.5Q16.2 24.7 16.2 33"/><path fill="none" stroke="#0F4F27" stroke-width="1.8" stroke-linecap="round" d="M35.7 22v5.4M13.7 35.3h5.4"/><path fill="none" stroke="#0F4F27" stroke-width="1.1" d="M22.5 18.4h7M26 18.4v3.4"/><g fill="#0F4F27"><circle cx="22.5" cy="18.4" r="1.4"/><circle cx="29.6" cy="18.4" r="1.4"/><path d="M24.4 27.4h3.6a1.8 1.8 0 0 1-3.6 0z"/></g></symbol></svg>
+
+<!-- The opening: "geyser" bursts, one bolt and the water is off, down the pipe, up into the street at night, and out as the logo. -->
+<div class="opening">
+  <div class="op-stage">
+    <div class="op-cover"></div>
+    <canvas class="op-canvas" aria-hidden="true"></canvas>
+    <div class="op-fit" aria-hidden="true">
+      <div class="op-frame">
+        <div class="op-t op-ask"><span class="op-ask__a" data-fall="1100">Burst</span><span class="op-ask__b" data-fall="420">at <b>21:14?</b></span></div>
+        <div class="op-t op-off"><span class="op-half">Water <b>off.</b></span><span class="op-half">Water <b>off.</b></span></div>
+        <div class="op-t op-on"><span class="c">L</span><span class="c">i</span><span class="c">g</span><span class="c">h</span><span class="c">t</span><span class="c">s</span> <b><span class="c">o</span><span class="c">n</span><span class="c">.</span></b></div>
+        <div class="op-t op-end">
+          <div class="op-name"><span class="w"><span><b>LIGHTNING</b></span></span><span class="w"><span>PLUMBERS</span></span></div>
+          <div class="op-num">072 571 6179</div>
+          <div class="op-foot"><span>Open 24/7 in Somerset West,</span> <span>Strand and Gordon’s Bay</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="op-logo" aria-hidden="true"><svg class="mark" viewBox="1 2 47 47"><use href="#mark"/></svg><span class="word"><b>LIGHTNING</b>PLUMBERS</span></div>
+    <div class="op-ui">
+      <button class="btn btn-ghost op-skip" type="button">Skip intro</button>
+      <a class="btn btn-primary op-call" href="tel:+27725716179">Call 072&nbsp;571&nbsp;6179</a>
+      <p class="op-cue" aria-hidden="true">Scroll<span class="op-stem"></span></p>
+    </div>
+  </div>
+</div>
 
 <aside class="concept" aria-label="About this page"><span class="concept-long">Concept by Coppice for lightningplumbers.co.za · not live</span><span class="concept-short">Concept by Coppice · not live</span></aside>
 
@@ -79,82 +120,23 @@
 
 <main id="main">
 
-<!-- Opening scene in 3D (scene3d.js): the headline over the house, one night call-out from 21:14, then the whole house by day. The model sits on the page itself, so it hands over to the site without a frame. -->
-<section class="intro has-3d" id="top" aria-labelledby="intro-h">
-  <div class="intro-stick">
-    <div class="intro-panel">
-      <div class="intro-poster" aria-hidden="true"></div>
-      <canvas class="scene3d" aria-hidden="true"></canvas>
-
-      <!-- What the crew does, in the order the scene shows it. Real text: the 3D canvas only pins each card to its place. -->
-      <ol class="story" aria-label="What we do around the house">
-        <li class="co" data-ch="1" data-at="trench" data-side="l">
-          <span class="co-dot" aria-hidden="true"></span><span class="co-line" aria-hidden="true"></span>
-          <div class="co-card"><span class="co-n" aria-hidden="true">01</span><p class="co-h">Burst pipes and leaks</p><p class="co-p">Found and fixed with as little digging as we can manage</p></div>
-        </li>
-        <li class="co" data-ch="2" data-at="drain" data-side="l">
-          <span class="co-dot" aria-hidden="true"></span><span class="co-line" aria-hidden="true"></span>
-          <div class="co-card"><span class="co-n" aria-hidden="true">02</span><p class="co-h">High-pressure drain cleaning</p><p class="co-p">Blocked drains jetted clear, roots and fat included</p></div>
-        </li>
-        <li class="co" data-ch="3" data-at="bath" data-side="l">
-          <span class="co-dot" aria-hidden="true"></span><span class="co-line" aria-hidden="true"></span>
-          <div class="co-card"><span class="co-n" aria-hidden="true">03</span><p class="co-h">Bathroom and kitchen renovations</p><p class="co-p">Tiles, fittings and the plumbing under them, by the team you call in an emergency</p></div>
-        </li>
-        <li class="co co-coc" data-ch="4" data-at="meter" data-side="l">
-          <span class="co-dot" aria-hidden="true"></span><span class="co-line" aria-hidden="true"></span>
-          <div class="co-card"><span class="co-n" aria-hidden="true">04</span><p class="co-h">Plumbing COC certificates</p><p class="co-p">Needed when a home is sold in Cape Town</p>
-            <span class="co-stamp" aria-hidden="true">COC</span>
-            <p class="co-key" aria-label="Key"><span class="k-cold">Cold</span><span class="k-hot">Hot</span><span class="k-waste">Waste</span></p>
-            <ul class="co-checks"><li>Geyser fitted to code</li><li>Meter stops when the taps close</li><li>No stormwater in the sewer</li><li>Isolating valve works</li></ul>
-          </div>
-        </li>
-        <li class="co" data-ch="5" data-at="geyser" data-side="l">
-          <span class="co-dot" aria-hidden="true"></span><span class="co-line" aria-hidden="true"></span>
-          <div class="co-card"><span class="co-n" aria-hidden="true">05</span><p class="co-h">Burst geysers</p><p class="co-p">Day or night, with the report your insurer wants</p></div>
-        </li>
-      </ol>
-      <ul class="tags" aria-label="Parts of a proper geyser install">
-        <li class="tag" data-at="vacuum"><span class="tag-t">Vacuum breakers</span></li>
-        <li class="tag tag-l" data-at="tp"><span class="tag-t">Safety valve</span></li>
-        <li class="tag" data-at="pcv"><span class="tag-t">Pressure control valve</span></li>
-        <li class="tag" data-at="tray"><span class="tag-t">Drip tray</span></li>
-      </ul>
-      <ol class="tag-key" aria-hidden="true"><li>Vacuum breakers</li><li>Safety valve</li><li>Pressure control valve</li><li>Drip tray</li></ol>
-      <ul class="tags day" aria-hidden="true">
-        <li class="tag tag-l" data-at="trench"><span class="tag-t">Burst pipes and leaks</span></li>
-        <li class="tag" data-at="house"><span class="tag-t">COC checks</span></li>
-        <li class="tag" data-at="bath"><span class="tag-t">New bathrooms</span></li>
-        <li class="tag" data-at="drain"><span class="tag-t">Blocked drains</span></li>
-      </ul>
-      <ol class="tag-key day" aria-hidden="true"><li>Burst pipes and leaks</li><li>COC checks</li><li>New bathrooms</li><li>Blocked drains</li></ol>
-      <p class="beat" aria-hidden="true"><span class="beat-t"></span></p>
-
-      <div class="intro-copy">
-        <div class="ic-main">
-          <div class="intro-title">
-            <h1 id="intro-h"><span>Burst geyser?</span> <span>We're there <span>in a flash</span></span></h1>
-            <p class="intro-sub"><b>Open 24/7</b> in Somerset West, Strand and Gordon's Bay</p>
-          </div>
-          <div class="ic-cap" data-ch="4"><p class="cap-t">By day, the same team does the rest: leaks, drains, bathrooms and certificates</p></div>
-          <div class="ic-clock">
-            <p class="clock-eg">Example night call-out</p>
-            <p class="clock" aria-hidden="true"><span class="hh">21</span><span class="colon">:</span><span class="mm">52</span></p>
-            <p class="intro-line">
-              <span class="il-a">A geyser bursts at 21:14.</span>
-              <span class="il-b">We're at the gate by 21:52.</span>
-              <span class="il-d">Water off, and a new geyser going in.</span>
-              <span class="il-c">Done by 23:48, report and all.</span>
-            </p>
-          </div>
-        </div>
-        <div class="ic-side">
-          <div class="ic-act"><a class="btn btn-primary intro-call" href="tel:+27725716179">Call 072&nbsp;571&nbsp;6179</a>
-          <a class="btn btn-ghost intro-call" href="https://wa.me/27725716179?text=Hi%20Lightning%20Plumbers%2C%20I%20need%20a%20plumber." target="_blank" rel="noopener">WhatsApp</a></div>
-          <a class="intro-skip" href="#services">What's happening at your place?
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
-          </a>
-        </div>
+<!-- The first screen of the page itself. Their logo's split hexagon, with two of their plumbers standing in it. -->
+<section class="hero home-hero" id="top" aria-labelledby="hero-h">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <h1 id="hero-h"><b>Burst geyser?</b> <span>We're there in a flash</span></h1>
+      <p class="lede"><b>Open 24/7</b> in Somerset West, Strand and Gordon's Bay</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="tel:+27725716179">Call 072&nbsp;571&nbsp;6179</a>
+        <a class="btn btn-ghost" href="https://wa.me/27725716179?text=Hi%20Lightning%20Plumbers%2C%20I%20need%20a%20plumber." target="_blank" rel="noopener">WhatsApp</a>
       </div>
+      <a class="hero-next" href="#services">What's happening at your place?
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+      </a>
+    </div>
+    <div class="hex">
+      <svg viewBox="1 2 47 47" aria-hidden="true"><path class="hex-in" d="M6.4 16.4 24.6 5 42 15.2l.4 21.2-17.6 10.2L6.4 37z"/><path class="hex-a" fill="#2BA84A" d="M4.6 15.8 23.7 4l2.5 1.4L16.5 23.5l3.7-12.9L8.2 17v18.8l7.5 3.8-1.3 3.6-9.2-4.9z"/><path class="hex-b" fill="#0F4F27" d="M32.6 9l11 5.8.6 22.4-18 10.6-5.4-1.2L33 28.8l-5.8 14.5 13.2-7.8L40 17l-8-4.2z"/></svg>
+      <img src="images/duo.webp" width="1010" height="1045" fetchpriority="high" alt="Two Lightning Plumbers plumbers in navy company shirts, arms folded">
     </div>
   </div>
 </section>
@@ -538,6 +520,19 @@
 </nav>
 
 <script src="main.js" defer></script>
-<script type="module" src="scene3d.js"></script>
+<script>
+  // The film's code is only fetched when it is going to show. Without it, a reload or going back returns to the same place.
+  (function () {
+    var html = document.documentElement, saved = 0, how = 'navigate';
+    try { saved = +sessionStorage.getItem('lp-at') || 0; how = performance.getEntriesByType('navigation')[0].type; } catch (e) {}
+    if (html.classList.contains('is-opening')) import('./opening/opening.js').then(function (m) { return m.start(); }).catch(function () { html.classList.remove('is-opening', 'is-ready'); });
+    else if (saved && !location.hash && how !== 'navigate') { var back = function () { scrollTo({ top: saved, behavior: 'instant' }); }; back(); document.fonts.ready.then(back); }
+    // how far down the page itself they were, not counting the film
+    addEventListener('pagehide', function () {
+      var film = html.classList.contains('is-opening') ? document.querySelector('.opening').offsetHeight : 0;
+      try { sessionStorage.setItem('lp-at', String(Math.max(0, Math.round(scrollY - film)))); } catch (e) {}
+    });
+  })();
+</script>
 </body>
 </html>

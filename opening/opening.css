@@ -1,0 +1,106 @@
+/* The opening of the home page: a short drawn film, moved by scrolling. The picture is drawn by film.js, the words by
+   words.js, and opening.js ties both to the scroll. It only exists on screen while html has .is-opening (set in the
+   head of index.html). */
+.opening,.op-logo{display:none}
+@media print{.opening{display:none!important}}
+
+/* The empty stretch people scroll through. Its height sets the pace: it has to match PACE in opening.js. */
+.is-opening .opening{display:block;height:670vh;height:670svh}
+.op-stage{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:100;overflow:hidden}
+.op-stage.is-clear{pointer-events:none} /* the page can be used as soon as it can be seen */
+.is-landed .op-stage:not(.is-leaving){visibility:hidden;pointer-events:none}
+.op-cover,.op-canvas{position:absolute;inset:0;width:100%;height:100%}
+.op-cover{background:var(--bg)}
+.op-canvas{opacity:0;transition:opacity .24s ease-out}
+.is-ready .op-canvas{opacity:1}
+
+/* The film's frame, 1920 by 1080 or upright 1080 by 1920. It fills the window but never loses more than its empty
+   margins; past that the drawing carries on beyond the frame. --u is one of the film's own units. Sized on the small
+   viewport, so a phone's address bar sliding away doesn't move the picture. */
+.op-fit{position:absolute;top:0;left:0;width:100%;height:100vh;height:100svh;container-type:size}
+.op-frame{--ratio:calc(16 / 9);--trim-x:.9;--trim-y:.88;--units:1920;
+  --w:min(max(100cqw,100cqh * var(--ratio)),100cqw / var(--trim-x),100cqh * var(--ratio) / var(--trim-y));--u:calc(var(--w) / var(--units));
+  position:absolute;left:calc((100cqw - var(--w)) / 2);top:calc((100cqh - var(--w) / var(--ratio)) / 2);width:var(--w);height:calc(var(--w) / var(--ratio));color:var(--text)}
+
+/* The words. All measures are the film's. */
+.op-t{position:absolute;visibility:hidden;font:300 calc(150 * var(--u))/1 var(--sans);letter-spacing:-.045em;white-space:nowrap}
+.op-t b{font-weight:800}
+.op-t .c{display:inline-block}
+.op-off b{letter-spacing:-.02em}
+.op-ask{inset:0;visibility:visible}
+.op-ask > span{position:absolute}
+.op-ask__a{left:calc(128 * var(--u));top:calc(86 * var(--u))}
+.op-ask__b{right:calc(372 * var(--u));top:calc(836 * var(--u));font-size:calc(116 * var(--u))}
+.op-off{left:calc(128 * var(--u));top:calc(196 * var(--u));font-size:calc(236 * var(--u))}
+.op-half{display:block;padding:.12em .1em .16em;margin:-.12em -.1em -.16em;clip-path:polygon(0 0,49% 0,42.5% 100%,0 100%)}
+.op-half + .op-half{position:absolute;left:0;top:0;clip-path:polygon(48.8% 0,100% 0,100% 100%,42.3% 100%)}
+.op-on{left:calc(128 * var(--u));top:calc(222 * var(--u));font-size:calc(170 * var(--u));color:#fff}
+.op-end{inset:0;text-align:center;letter-spacing:0}
+.op-name{position:absolute;left:0;right:0;top:calc(578 * var(--u));font:500 calc(84 * var(--u))/1.25 var(--sans);letter-spacing:.06em;color:#5C635E}
+.op-name .w{display:inline-block;overflow:hidden;vertical-align:top}
+.op-name .w > span{display:inline-block}
+.op-name b{color:var(--text);font-weight:700}
+.op-num{position:absolute;left:0;right:0;top:calc(720 * var(--u));font:800 calc(104 * var(--u))/1.1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text)}
+.op-foot{position:absolute;left:0;right:0;top:calc(868 * var(--u));font:400 calc(34 * var(--u))/1.35 var(--sans);color:var(--text-2)}
+@media (max-aspect-ratio:4/5){
+  .op-frame{--ratio:calc(9 / 16);--trim-x:.94;--trim-y:.8;--units:1080}
+  .op-t{font-size:calc(224 * var(--u))}
+  .op-ask__a{left:calc(80 * var(--u));top:calc(236 * var(--u))}
+  .op-ask__b{right:calc(84 * var(--u));left:auto;top:calc(1396 * var(--u));font-size:calc(168 * var(--u))}
+  .op-off{left:calc(80 * var(--u));top:calc(360 * var(--u));font-size:calc(222 * var(--u))}
+  .op-on{left:calc(80 * var(--u));top:calc(850 * var(--u));font-size:calc(196 * var(--u))}
+  .op-name{top:calc(1010 * var(--u));font-size:calc(74 * var(--u))}
+  .op-num{top:calc(1180 * var(--u));font-size:calc(142 * var(--u))}
+  .op-foot{top:calc(1372 * var(--u));font-size:calc(44 * var(--u))}
+  .op-foot span{display:block}
+}
+
+/* The film ends on their logo. These are the page's own two pieces, laid exactly over it, on their way to the top bar. */
+.is-landing .op-canvas,.is-landing .op-name{visibility:hidden}
+.is-landing .op-logo{display:block;position:absolute;inset:0}
+.op-logo .mark,.op-logo .word{position:absolute;transform-origin:0 0;animation:none}
+
+/* Someone with water on the floor should never have to watch a film: calling and skipping are always one tap away. */
+.op-ui{position:fixed;inset:0;pointer-events:none}
+html:not(.is-ready) .op-ui{display:none} /* not before they work */
+.op-ui > *{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.op-ui .btn{pointer-events:auto;animation:op-in .28s ease-out .3s backwards}
+.op-skip{left:calc(var(--gutter) + env(safe-area-inset-left,0px))}
+.op-call{right:calc(var(--gutter) + env(safe-area-inset-right,0px))}
+.is-clear .op-ui .btn{pointer-events:none}
+.op-ui .btn:focus-visible{outline-color:#fff;box-shadow:0 0 0 7px var(--text)} /* shows on paper, ink and green alike */
+/* The way in: one word, and a drop that falls down a line twice, then rests at the end. */
+.op-cue{left:50%;display:grid;justify-items:center;gap:8px;margin:0;font:500 15px/1 var(--sans);transform:translateX(-50%);transition:opacity .22s ease-out;animation:op-in .28s ease-out .9s backwards}
+.op-stem{position:relative;width:1px;height:36px;background:rgba(22,26,24,.3)}
+.op-stem::after{content:"";position:absolute;left:-3.5px;top:-4px;width:8px;height:8px;border-radius:0 50% 50% 50%;rotate:45deg;background:var(--green);animation:op-drop 4.4s 1.4s both}
+.is-moving .op-cue{opacity:0}
+.is-moving .op-stem::after{animation-play-state:paused}
+@keyframes op-in{from{opacity:0}}
+@keyframes op-drop{
+  0%{translate:0 0;opacity:0;animation-timing-function:ease-out}
+  5%,56%{translate:0 0;opacity:1;animation-timing-function:cubic-bezier(.55,0,.9,.5)}
+  25%,45%{translate:0 var(--fall,34px);opacity:1;animation-timing-function:ease-out}
+  50%{translate:0 var(--fall,34px);opacity:0;animation-timing-function:step-end}
+  51%{translate:0 0;opacity:0;animation-timing-function:ease-out}
+  76%,100%{translate:0 var(--fall,34px);opacity:1}
+}
+@media (max-width:639px){
+  .op-ui .btn{padding:0 18px;font-size:16px}
+  .op-skip{left:12px}.op-call{right:12px}
+  .op-cue{left:66px;bottom:calc(80px + env(safe-area-inset-bottom,0px));gap:6px}
+  .op-stem{height:18px}
+  .op-stem::after{--fall:16px}
+}
+
+/* The page around it. The top bar is held where it will end up, so it doesn't ride up with the hero, and the logo in it
+   waits for the film's own to arrive. */
+.is-opening.is-ready:not(.is-landed) .concept{position:fixed;top:0;left:0;right:0;z-index:41}
+.is-opening.is-ready:not(.is-landed) .top{position:fixed;top:var(--concept);left:0;right:0}
+.is-opening.is-ready:not(.is-landed) main{padding-top:var(--above)}
+.is-opening:not(.is-landed) .top .brand{opacity:0}
+.is-opening:not(.is-landed) .mainline{opacity:0}
+.is-opening .top .mark{animation:none}
+.is-opening .skip{position:fixed}
+.is-opening .skip:focus{z-index:120}
+/* the bar is always in view, so tabbing through it must not scroll the page back into the film */
+.is-opening .top :is(a,button){scroll-margin-top:calc(-1 * (var(--head) + 16px))}

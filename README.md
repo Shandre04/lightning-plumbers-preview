@@ -8,7 +8,7 @@ Live preview: https://shandre04.github.io/lightning-plumbers-preview/
 
 | Page | File | What a visitor can do there |
 |---|---|---|
-| Home | `index.html` | Scroll through a burst geyser being fixed, then pick a problem |
+| Home | `index.html` | Scroll through a short drawn film of a burst geyser, then pick a problem |
 | Burst geysers | `burst-geysers.html` | Tap what the geyser is doing and see what to do first |
 | Pipes and leaks | `burst-pipes-and-leaks.html` | Test for a hidden leak with the water meter |
 | Blocked drains | `blocked-drains.html` | See where the blockage probably is |
@@ -24,7 +24,7 @@ Plain HTML, CSS and JavaScript, with nothing to install.
 - **Service pages:** edit `_build/pages.cjs`, then run `node _build/pages.cjs`. It writes all six pages, so changes made straight in those files get lost. It also takes the logo and the geyser drawing from `index.html`.
 - **Styles:** `styles.css` for the whole site, `service.css` for the service pages.
 - **Behaviour:** `main.js` for the whole site, `service.js` for the tools on the service pages.
-- **3D house:** `scene3d.js` (the story and camera), `scene-build.js` (the house) and `scene-kit.js` (shared parts). The timings in `main.js` and `scene3d.js` have to match, so change them together.
+- **The opening film:** the `opening` folder. `film.js` is the story, `world.js` the drawings, `words.js` the text and `opening.js` the scrolling. To make a part slower or faster, change `PACE` in `opening.js`; its total has to match the height of `.opening` in `opening.css`. Add `?film` to the address to see it again.
 
 A few rules the design keeps to:
 
@@ -38,7 +38,7 @@ A few rules the design keeps to:
 npx http-server -p 4390 -c-1
 ```
 
-Then open http://localhost:4390. Opening the files by double-clicking won't load the 3D house.
+Then open http://localhost:4390. Opening the files by double-clicking won't play the opening film.
 
 ## Putting changes online
 
