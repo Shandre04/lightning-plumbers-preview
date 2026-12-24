@@ -11,7 +11,7 @@ import { createWords } from "./words.js";
 
 // How scrolling turns into film: [screens scrolled, seconds into the film]. More screens between two moments
 // makes that part slower under the finger. The total has to match the height of .opening in opening.css.
-const PACE = [[0, 0.55], [0.55, 1.5], [0.75, 1.68], [1.1, 2.4], [1.55, 3.4], [1.9, 4.4], [2.3, 5.4], [2.5, 5.75], [2.75, 6.4], [3.05, 7.2], [3.3, 7.8], [3.7, 9], [4.25, 10], [4.8, 11.15], [5.1, 12], [5.35, 12.65], [5.65, 13.4], [5.85, T.still], [6, T.still]];
+const PACE = [[0, 0.55], [0.55, 1.5], [0.75, 1.68], [1.1, 2.4], [1.55, 3.4], [1.9, 4.4], [2.3, 5.4], [2.4, 5.55], [2.95, 6.8], [3.35, 7.4], [3.75, 8.2], [4.1, 9], [4.7, 10.3], [5.2, 11.15], [5.35, 11.58], [5.65, 12.35], [5.88, T.still], [6, T.still]];
 const FILM = PACE[PACE.length - 1][0], LANDING = 0.7, TOTAL = FILM + LANDING;
 const FOLLOW = 95; // milliseconds: the film eases after the scroll, so a clicky mouse wheel still looks smooth
 const WAKE = 1100; // milliseconds: on arrival the water comes up to pressure by itself
@@ -25,7 +25,7 @@ const timeAt = (screens) => { let i = 1; while (i < PACE.length - 1 && screens >
 
 export function start() {
   const html = document.documentElement, get = (s) => document.querySelector(s);
-  const track = get(".opening"), stage = get(".op-stage"), canvas = get(".op-canvas"), frame = get(".op-frame"), cover = get(".op-cover"), ui = get(".op-ui"), skipper = get(".op-skip");
+  const track = get(".opening"), stage = get(".op-stage"), canvas = get(".op-canvas"), frame = get(".op-frame"), cover = get(".op-cover"), skipper = get(".op-skip"), call = get(".op-call");
   const top = get(".top"), concept = get(".concept"), mark = get(".op-logo .mark"), word = get(".op-logo .word"), number = get(".op-num");
   const upright = matchMedia("(max-aspect-ratio: 4/5)");
 
@@ -63,7 +63,8 @@ export function start() {
     const carry = (piece, home, delay) => { const a = piece.getBoundingClientRect(), b = top.querySelector(home).getBoundingClientRect(), z = b.width / a.width; run(piece, [{ transform: "none" }, { transform: `translate(${b.left - a.left}px, ${b.top + b.height / 2 - (a.top + (a.height * z) / 2)}px) scale(${z})` }], delay, 560, curve); };
     // The logo is home before the page shows through, so the two never sit on top of each other wherever the scroll stops.
     carry(mark, ".brand .mark", 40); carry(word, ".brand .word", 110); // the mark leads, so the word never crosses it
-    run(ui, [{ opacity: 1 }, { opacity: 0 }], 0, 160); run(frame, [{ opacity: 1 }, { opacity: 0 }], 0, 220); run(cover, [{ opacity: 1 }, { opacity: 0 }], 540, 420);
+    run(skipper, [{ opacity: 1 }, { opacity: 0 }], 0, 160); run(frame, [{ opacity: 1 }, { opacity: 0 }], 0, 220); run(cover, [{ opacity: 1 }, { opacity: 0 }], 540, 420);
+    run(call, [{ opacity: 1 }, { opacity: 0 }], 880, 120); // there is a way to call at every moment: this one stays until the page's own works
   }
   const LANDING_MS = 1000;
 
@@ -71,7 +72,7 @@ export function start() {
     const screens = (at / length) * TOTAL, p = clamp((screens - FILM) / LANDING), done = at >= length - 0.5;
     if (done && landed) return false;
     if (done !== landed) { landed = done; html.classList.toggle("is-landed", done); dispatchEvent(new Event("opening")); }
-    html.classList.toggle("is-landing", p > 0); stage.classList.toggle("is-clear", p > 0.8); stage.classList.toggle("is-moving", screens > 0.08);
+    html.classList.toggle("is-landing", p > 0); stage.classList.toggle("is-clear", p > 0.88); stage.classList.toggle("is-moving", screens > 0.08);
     if (p > 0.5 || done) html.classList.add("is-revealed"); // the hero makes its own entrance, once
     if (p > 0 && !landing.length) buildLanding();
     landing.forEach((a) => (a.currentTime = p * LANDING_MS));

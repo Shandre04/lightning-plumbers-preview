@@ -7,7 +7,7 @@ const u = (n) => `calc(${n.toFixed(2)} * var(--u))`;
 
 export function createWords(root, T) {
   const all = (s) => [...root.querySelectorAll(s)], one = (s) => root.querySelector(s);
-  const ask = one(".op-ask"), askParts = all(".op-ask > span"), off = one(".op-off"), halves = all(".op-half"), on = one(".op-on"), lamps = all(".op-on .c");
+  const ask = one(".op-ask"), askParts = all(".op-ask > span"), off = one(".op-off"), halves = all(".op-half"), back = one(".op-back"), lines = all(".op-back > span");
   const end = one(".op-end"), name = all(".op-name .w > span"), number = one(".op-num"), foot = one(".op-foot");
   const last = new Map(); // only touch the page when something has really changed
   const put = (el, what, v) => { let m = last.get(el); if (!m) last.set(el, (m = {})); if (m[what] === v) return; m[what] = v; el.style[what] = v; };
@@ -15,7 +15,8 @@ export function createWords(root, T) {
 
   // t: the film's time. below: how far the window reaches past the bottom of the film's frame.
   return function draw(t, below) {
-    // the question. It is there from the first moment, and the bolt knocks it down.
+    // the question. It is there from the first moment, white on the night, and the bolt knocks it down.
+    put(ask, "color", t < T.cut - 0.02 ? "#fff" : "");
     const fall = prog(t, T.cut + 0.05, T.cut + 0.55) ** 3; show(ask, t < T.cut + 0.55);
     askParts.forEach((el, i) => put(el, "transform", fall ? `translate(${u([-70, 90][i] * fall)}, ${u((+el.dataset.fall + below) * fall)}) rotate(${([-12, 9][i] * fall).toFixed(2)}deg)` : "none"));
 
@@ -24,10 +25,10 @@ export function createWords(root, T) {
     const near = 1 - expoOut(prog(t, T.cut + 0.5, T.cut + 1)), away = prog(t, T.crane + 0.06, T.crane + 0.4) ** 4;
     halves.forEach((el, i) => { const s = i ? 1 : -1; put(el, "transform", near || away ? `translate(${u(s * (-34 * near + 60 * away))}, ${u(s * (120 * near + 760 * away))})` : "none"); put(el, "opacity", ((1 - near) * (1 - away)).toFixed(3)); });
 
-    // letters switch on one after the other, like the windows underneath
-    show(on, t >= T.lights - 0.1 && t < T.f4 + 0.3);
-    lamps.forEach((el, i) => put(el, "opacity", E.out3(prog(t, T.lights - 0.1 + i * 0.055, T.lights + 0.02 + i * 0.055)).toFixed(3)));
-    const out = prog(t, T.f4, T.f4 + 0.3) ** 2; put(on, "opacity", (1 - out).toFixed(3)); put(on, "transform", out ? `translateY(${u(-40 * out)})` : "none");
+    // one line for the geyser going down onto its stand, the next for the tap running hot
+    show(back, t >= T.set && t < T.in + 0.4);
+    lines.forEach((el, i) => { const e = 1 - expoOut(prog(t, [T.set, T.words][i], [T.set, T.words][i] + 0.6)); put(el, "opacity", (1 - e).toFixed(3)); put(el, "transform", e ? `translateY(${u(46 * e)})` : "none"); });
+    const out = prog(t, T.in, T.in + 0.4) ** 2; put(back, "opacity", (1 - out).toFixed(3)); put(back, "transform", out ? `translateY(${u(-40 * out)})` : "none");
 
     // the name, then the number the last drop leaves behind
     show(end, t >= T.solid);

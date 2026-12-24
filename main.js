@@ -98,7 +98,7 @@
     const obs = new IntersectionObserver((es) => {
       es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
       bar.classList.toggle('is-hidden', seen.size > 0); bar.inert = seen.size > 0;
-    });
+    }, { rootMargin: '-96px 0px 0px' }); // what is under the top bar can't be tapped, so it doesn't count
     [heroActions, document.querySelector('.compose .actions')].forEach((el) => el && obs.observe(el));
   }
 

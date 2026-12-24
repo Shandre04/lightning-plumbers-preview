@@ -10,7 +10,8 @@
 .op-stage.is-clear{pointer-events:none} /* the page can be used as soon as it can be seen */
 .is-landed .op-stage:not(.is-leaving){visibility:hidden;pointer-events:none}
 .op-cover,.op-canvas{position:absolute;inset:0;width:100%;height:100%}
-.op-cover{background:var(--bg)}
+.op-cover{background:#0b3a1d} /* the night the film opens on */
+.is-landing .op-cover{background:var(--bg)}
 .op-canvas{opacity:0;transition:opacity .24s ease-out}
 .is-ready .op-canvas{opacity:1}
 
@@ -34,7 +35,10 @@
 .op-off{left:calc(128 * var(--u));top:calc(196 * var(--u));font-size:calc(236 * var(--u))}
 .op-half{display:block;padding:.12em .1em .16em;margin:-.12em -.1em -.16em;clip-path:polygon(0 0,49% 0,42.5% 100%,0 100%)}
 .op-half + .op-half{position:absolute;left:0;top:0;clip-path:polygon(48.8% 0,100% 0,100% 100%,42.3% 100%)}
-.op-on{left:calc(128 * var(--u));top:calc(222 * var(--u));font-size:calc(170 * var(--u));color:#fff}
+.op-back{left:calc(128 * var(--u));top:calc(150 * var(--u));font-size:calc(76 * var(--u));letter-spacing:-.035em;color:#fff}
+.op-back > span{display:block}
+.op-back > span + span{margin-top:.24em;font-size:calc(118 * var(--u));line-height:.98}
+.op-back b{display:block}
 .op-end{inset:0;text-align:center;letter-spacing:0}
 .op-name{position:absolute;left:0;right:0;top:calc(578 * var(--u));font:500 calc(84 * var(--u))/1.25 var(--sans);letter-spacing:.06em;color:#5C635E}
 .op-name .w{display:inline-block;overflow:hidden;vertical-align:top}
@@ -48,7 +52,8 @@
   .op-ask__a{left:calc(80 * var(--u));top:calc(236 * var(--u))}
   .op-ask__b{right:calc(84 * var(--u));left:auto;top:calc(1396 * var(--u));font-size:calc(168 * var(--u))}
   .op-off{left:calc(80 * var(--u));top:calc(360 * var(--u));font-size:calc(222 * var(--u))}
-  .op-on{left:calc(80 * var(--u));top:calc(850 * var(--u));font-size:calc(196 * var(--u))}
+  .op-back{left:calc(80 * var(--u));top:calc(120 * var(--u));font-size:calc(92 * var(--u))}
+  .op-back > span + span{font-size:calc(154 * var(--u))}
   .op-name{top:calc(1010 * var(--u));font-size:calc(74 * var(--u))}
   .op-num{top:calc(1180 * var(--u));font-size:calc(142 * var(--u))}
   .op-foot{top:calc(1372 * var(--u));font-size:calc(44 * var(--u))}
@@ -70,9 +75,9 @@ html:not(.is-ready) .op-ui{display:none} /* not before they work */
 .is-clear .op-ui .btn{pointer-events:none}
 .op-ui .btn:focus-visible{outline-color:#fff;box-shadow:0 0 0 7px var(--text)} /* shows on paper, ink and green alike */
 /* The way in: one word, and a drop that falls down a line twice, then rests at the end. */
-.op-cue{left:50%;display:grid;justify-items:center;gap:8px;margin:0;font:500 15px/1 var(--sans);transform:translateX(-50%);transition:opacity .22s ease-out;animation:op-in .28s ease-out .9s backwards}
-.op-stem{position:relative;width:1px;height:36px;background:rgba(22,26,24,.3)}
-.op-stem::after{content:"";position:absolute;left:-3.5px;top:-4px;width:8px;height:8px;border-radius:0 50% 50% 50%;rotate:45deg;background:var(--green);animation:op-drop 4.4s 1.4s both}
+.op-cue{left:50%;color:#fff;display:grid;justify-items:center;gap:8px;margin:0;font:500 15px/1 var(--sans);transform:translateX(-50%);transition:opacity .22s ease-out;animation:op-in .28s ease-out .9s backwards}
+.op-stem{position:relative;width:1px;height:36px;background:rgba(255,255,255,.45)}
+.op-stem::after{content:"";position:absolute;left:-3.5px;top:-4px;width:8px;height:8px;border-radius:0 50% 50% 50%;rotate:45deg;background:#fff;animation:op-drop 4.4s 1.4s both}
 .is-moving .op-cue{opacity:0}
 .is-moving .op-stem::after{animation-play-state:paused}
 @keyframes op-in{from{opacity:0}}
@@ -87,7 +92,7 @@ html:not(.is-ready) .op-ui{display:none} /* not before they work */
 @media (max-width:639px){
   .op-ui .btn{padding:0 18px;font-size:16px}
   .op-skip{left:12px}.op-call{right:12px}
-  .op-cue{left:66px;bottom:calc(80px + env(safe-area-inset-bottom,0px));gap:6px}
+  .op-cue{bottom:calc(80px + env(safe-area-inset-bottom,0px));gap:6px}
   .op-stem{height:18px}
   .op-stem::after{--fall:16px}
 }
