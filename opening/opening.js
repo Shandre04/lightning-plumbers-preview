@@ -10,12 +10,14 @@ import { createFilm, T } from "./film.js";
 import { createWords } from "./words.js";
 
 // How scrolling turns into film: [screens scrolled, seconds into the film]. More screens between two moments
-// makes that part slower under the finger. The total has to match the height of .opening in opening.css.
-const PACE = [[0, 0.55], [0.55, 1.5], [0.75, 1.68], [1.1, 2.4], [1.5, 3.4], [1.8, 4.4], [2.15, 5.4], [2.28, 5.6], [2.8, 6.8], [3.25, 7.4], [3.75, 8.2], [4.2, 9.1], [4.75, 10.3], [5.12, 11.15], [5.28, 11.58], [5.53, 12.35], [5.78, T.still], [6, T.still]];
+// makes that part slower under the finger. Every turn of the wheel should change the picture, so parts that play by
+// themselves (the water falling, up to SETTLED) get little. The total has to match the height of .opening in opening.css.
+const PACE = [[0, 0.55], [0.55, 1.5], [0.72, 1.68], [1.05, 3.3], [1.4, 4.4], [1.75, 5.4], [1.87, 5.6], [2.45, 6.8], [2.8, 7.4], [3.2, 8.2], [3.6, 9.1], [3.85, 10.3], [4.25, 11.15], [4.41, 11.58], [4.66, 12.35], [4.9, T.still], [5, T.still]];
 const FILM = PACE[PACE.length - 1][0], LANDING = 0.7, TOTAL = FILM + LANDING, LANDING_MS = 1000;
 const FOLLOW = 95; // milliseconds: the film eases after the scroll, so a clicky mouse wheel still looks smooth
 const WAKE = 1100; // milliseconds: on arrival the water comes up to pressure by itself
 const SETTLED = 3.3; // seconds into the film: once the bolt has struck, the water falls and "Water off." arrives by themselves, up to here
+const LAG = 1.2; // seconds of film: someone who scrolls on while the water still falls sees it catch up smoothly, never further behind than this
 const PATIENCE = 20000; // milliseconds: with nobody touching anything, the water and the crew come to rest
 
 // Where the logo sits in the last frame, in the film's own units: middle, centre of the mark, its size.
@@ -33,7 +35,7 @@ export function start() {
   const pen = new Pen(canvas); // throws when the browser can't: the page then opens without the film
   const words = createWords(frame, T);
   let film, tall = null, k = 1, x = 0, y = 0, below = 0;
-  let length = 1, at = 0, moment = -1, shown = 0, live = 0, running = false, before = 0, born = 0, touched = 0, landed = false, skipping = false, landing = [];
+  let length = 1, at = 0, moment = -1, shown = 0, live = 0, running = false, before = 0, born = 0, touched = 0, behind = false, landed = false, skipping = false, landing = [];
 
   function layout() {
     if (tall !== upright.matches) { tall = upright.matches; film = createFilm(pen, LETTERS, HALVES, tall); }
@@ -83,9 +85,11 @@ export function start() {
     landing.forEach((a) => (a.currentTime = p * LANDING_MS));
     if (p > 0) return false;
     const want = timeAt(screens) - PACE[0][1] * (1 - clamp((now - born) / WAKE)) ** 3;
-    if (want >= T.cut && want < SETTLED) shown = Math.min(SETTLED, Math.max(shown, want) + dt / 1000); // water can't hang in the air
+    behind = want >= T.cut && shown < want && (behind || shown < SETTLED);
+    if (behind) { shown = Math.max(shown, want - LAG); shown = Math.min(Math.max(want, SETTLED), shown + (dt / 1000) * (1 + 4 * (want - shown))); behind = shown < want; }
+    else if (want >= T.cut && want < SETTLED) shown = Math.min(SETTLED, shown + dt / 1000); // water can't hang in the air
     else shown = want < T.cut && shown > T.cut ? Math.max(want, Math.min(SETTLED, shown) - dt / 200) : want;
-    const t = shown, falling = t !== want && t < SETTLED, alive = film.alive(t);
+    const t = shown, falling = behind || (t !== want && t < SETTLED), alive = film.alive(t);
     if (alive) live += (dt / 1000) * clamp((touched + PATIENCE - now) / 1500);
     const moving = falling || (alive && now < touched + PATIENCE);
     if (t === moment && !moving) return false;

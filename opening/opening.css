@@ -5,7 +5,7 @@
 @media print{.opening{display:none!important}}
 
 /* The empty stretch people scroll through. Its height sets the pace: it has to match PACE in opening.js. */
-.is-opening .opening{display:block;height:670vh;height:670svh}
+.is-opening .opening{display:block;height:570vh;height:570svh}
 .op-stage{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:100;overflow:hidden}
 .op-stage.is-clear{pointer-events:none} /* the page can be used as soon as it can be seen */
 .is-landed .op-stage:not(.is-leaving){visibility:hidden;pointer-events:none}

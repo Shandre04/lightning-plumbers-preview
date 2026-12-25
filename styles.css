@@ -648,3 +648,44 @@ html:not(.js) .case-h button::before{display:none}
   .home-hero h1{font-size:clamp(34px,5.6vw,52px)}
   .hero-shot{margin:0 calc(-1 * var(--gutter)) 0 0;aspect-ratio:auto;height:calc(100svh - var(--head) - 60px);clip-path:polygon(13% 0,100% 0,100% 100%,0 100%)}
 }
+
+/* ================= home: the film's voice, carried down the page =================
+   The film speaks in thin and heavy type ("Water off."), like their wordmark, and cuts on the slant of their bolt.
+   So do the headings, the dark sections and the photos below it. Each section gets one arrival of its own, never the
+   same one twice in a row: the chat types, the geyser draws, photos are wiped in, two halves of a line shut, the map
+   fills, the number rises. */
+:root{--slant:clamp(26px,5.4vw,92px)} /* how far a dark section's edge climbs from left to right */
+main h2.say{max-width:none;font-size:clamp(38px,5.2vw,76px);font-weight:300;line-height:1.02;letter-spacing:-.038em;text-shadow:none;hyphens:none}
+.say > *{display:block}
+.say b{font-weight:800}
+.say-1 > *{display:inline-block}
+main .hero h2.say{font-size:clamp(38px,3.8vw,55px)}
+@media (min-width:981px){#photo .hero-in{grid-template-columns:minmax(0,1.14fr) minmax(0,1fr)}.proper-head h2.say{flex:none}}
+main .proper h2.say{font-size:clamp(38px,4.4vw,62px)}
+main .night h2.say{font-size:clamp(35px,4.4vw,62px)}
+main .close h2.say{font-size:clamp(25px,3vw,42px);line-height:1.15;letter-spacing:-.03em}
+.close-num{font-weight:800;font-size:clamp(34px,12.5vw,176px);letter-spacing:-.05em}
+.close-num span{display:inline-block}
+.facts{padding-bottom:clamp(56px,8vw,112px)}
+@media print{.say-shut > *,.close-num span,.photo{opacity:1!important;transform:none!important;clip-path:none!important}}
+
+.night{clip-path:polygon(0 var(--slant),100% 0,100% calc(100% - var(--slant)),0 100%)}
+.night-in{padding-block:calc(clamp(72px,8vw,112px) + var(--slant)) calc(clamp(64px,7vw,96px) + var(--slant))}
+.close{clip-path:polygon(0 var(--slant),100% 0,100% 100%,0 100%);padding-top:calc(clamp(64px,8vw,120px) + var(--slant))}
+@media (max-width:899px){.night-copy{margin-top:calc(64px + var(--slant))}.night .claim{padding-bottom:calc(56px + var(--slant))}}
+
+@media (prefers-reduced-motion:no-preference){
+  /* photos: wiped in along the slant. The last shape is larger than the photo, so its shadow isn't cut off. */
+  .motion :is(.onjob figure,.team > .wrap) .photo{clip-path:polygon(-40% -20%,-10% -20%,-30% 140%,-60% 140%)}
+  .motion :is(.onjob figure,.team > .wrap).in .photo{clip-path:polygon(-40% -20%,160% -20%,140% 140%,-60% 140%);transition:clip-path 1.1s cubic-bezier(.3,.7,.1,1) var(--wait,0s)}
+  .onjob-b{--wait:.1s}.onjob-c{--wait:.2s}
+  /* "We write the report / your insurer wants": the two lines shut on each other, the way "Water off." does */
+  .motion .say-shut > *{opacity:0;transform:translateX(-46px)}
+  .motion .say-shut > b{transform:translateX(46px)}
+  .motion .say-shut.in > *{opacity:1;transform:none;transition:opacity .3s ease-out,transform .7s var(--ease-out)}
+  /* the number: each group rises out of the line it stands on */
+  .motion .close-num span{transform:translateY(104%);clip-path:inset(0 -.1em 104% -.1em)}
+  .motion .close-num.in span{transform:none;clip-path:inset(0 -.1em -.1em -.1em);transition:transform .8s var(--ease-out),clip-path .8s var(--ease-out)}
+  .motion .close-num.in span:nth-child(2){transition-delay:.07s}
+  .motion .close-num.in span:nth-child(3){transition-delay:.14s}
+}

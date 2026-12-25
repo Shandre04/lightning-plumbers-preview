@@ -47,6 +47,7 @@
   };
   once([...document.querySelectorAll('.coc, .map')], 0.4);
   once([...document.querySelectorAll('.gp, .report')], 0.25);
+  once([...document.querySelectorAll('.onjob figure, .team > .wrap, .say-shut, .close-num')], 0.2); // each of these sections has one arrival of its own (end of styles.css)
 
   /* ---------- what's happening: one case open at a time, and a message that writes itself ---------- */
   const cases = [...document.querySelectorAll('.case')];
